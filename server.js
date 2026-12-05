@@ -2,14 +2,16 @@
 /* Máy chủ cho "Đấu Trường Tri Thức": phục vụ trang game, ghép trận và chuyển tin giữa các người chơi (long-polling), lưu bảng xếp hạng.
    Không cần cài thêm gói nào: chỉ cần Node.js 18 trở lên.  Chạy:  node server.js   (mặc định cổng 3000, đổi bằng biến PORT) */
 const http = require('http'), fs = require('fs'), path = require('path');
+const { Pool } = require('pg');
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } }) : null;
 const PORT = +process.env.PORT || 3000;
 const DATA = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const HTML = path.join(__dirname, 'index.html');
 let DB = { rank: {} };
-try { DB = Object.assign({ rank: {} }, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch (e) {}
+if (!pool) { try { DB = Object.assign({ rank: {} }, JSON.parse(fs.readFileSync(DATA, 'utf8'))); } catch (e) {} }
 let dirty = false;
 function flushDB() {
-  if (!dirty) return;
+  if (pool || !dirty) return;
   try { fs.mkdirSync(path.dirname(DATA), { recursive: true }); fs.writeFileSync(DATA, JSON.stringify(DB)); dirty = false; }
   catch (e) { console.error('Không thể lưu bảng xếp hạng:', e.message); }
 }
@@ -40,7 +42,9 @@ function setRank(uid, d) {
   let rp = int(d.rp, 0, 4000);
   if (old) { if (t - (old.t || 0) < 8000) return 'quá nhanh'; rp = Math.max(old.rp - 45, Math.min(old.rp + 45, rp)); } else rp = Math.max(900, Math.min(1400, rp));
   DB.rank[uid] = { nick: clean(d.nick, 16) || 'Người chơi', av: clean(d.av, 4) || '🧙', rp, w: int(d.w, 0, 100000), l: int(d.l, 0, 100000), d: int(d.d, 0, 100000), tw: int(d.tw, 0, 999), lv: int(d.lv, 1, 999), t };
-  dirty = true; return null;
+  if (pool) pool.query('INSERT INTO rank_players (uid, data) VALUES ($1, $2::jsonb) ON CONFLICT (uid) DO UPDATE SET data = EXCLUDED.data, updated_at = now()', [uid, JSON.stringify(DB.rank[uid])]).catch(e => console.error('Lỗi lưu Supabase:', e.message));
+  else dirty = true;
+  return null;
 }
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), p = u.pathname;
@@ -82,6 +86,16 @@ const server = http.createServer((req, res) => {
   });
   res.writeHead(404); res.end('Not found');
 });
-server.listen(PORT, () => console.log('Đấu Trường Tri Thức đang chạy tại http://localhost:' + PORT));
-process.on('SIGINT', () => { flushDB(); server.close(() => process.exit(0)); });
-process.on('SIGTERM', () => { flushDB(); server.close(() => process.exit(0)); });
+async function start() {
+  if (pool) {
+    await pool.query(`CREATE TABLE IF NOT EXISTS rank_players (uid text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`);
+    const result = await pool.query('SELECT uid, data FROM rank_players');
+    DB.rank = Object.fromEntries(result.rows.map(r => [r.uid, r.data]));
+    console.log('Đã nạp ' + result.rowCount + ' hồ sơ rank từ Supabase.');
+  }
+  server.listen(PORT, () => console.log('Đấu Trường Tri Thức đang chạy tại http://localhost:' + PORT + (pool ? ' (Supabase)' : ' (JSON file)')));
+}
+start().catch(e => { console.error('Không thể khởi động database:', e.message); process.exit(1); });
+async function shutdown() { flushDB(); server.close(async () => { if (pool) await pool.end(); process.exit(0); }); }
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
