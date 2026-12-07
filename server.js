@@ -403,7 +403,7 @@ const server = http.createServer((req, res) => {
           if (!r.p.has(pr.peer)) r.p.set(pr.peer, {});
           pr.rooms.add(room);
           broadcastPeers(room);
-          return send(res, 200, { ok: true });
+          return send(res, 200, { ok: true, peers: peerList(room) });
         }
         if (!pr.rooms.has(room)) return send(res, 400, { error: 'not in room' });
         if (b.op === 'leave') {
@@ -425,8 +425,9 @@ const server = http.createServer((req, res) => {
           return send(res, 200, { ok: true });
         }
         if (b.op === 'kick') {
-          const host = r.p.get(pr.peer) || {};
-          if (host.partyHost !== 1) return send(res, 403, { error: 'only host can kick' });
+          const r = rooms.get(room);
+          const host = r && r.p.get(pr.peer) || {};
+          if (!r || host.partyHost !== 1) return send(res, 403, { error: 'only host can kick' });
           const target = String(b.target || '');
           if (!target || target === pr.peer || !r.p.has(target)) return send(res, 400, { error: 'invalid target' });
           const victim = peers.get(target);
