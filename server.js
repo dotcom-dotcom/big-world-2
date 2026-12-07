@@ -27,6 +27,13 @@ try {
 } catch (e) {}
 
 let dirty = false;
+let supabaseState = {
+  configured: Boolean(SUPABASE_KEY),
+  connected: false,
+  lastCheckedAt: null,
+  lastError: null,
+  syncedPlayers: 0
+};
 
 function flushDB() {
   if (!dirty) return;
@@ -53,16 +60,22 @@ function sbHeaders(extra) {
 }
 
 async function loadRankFromSupabase() {
+  supabaseState.lastCheckedAt = new Date().toISOString();
   if (!SUPABASE_KEY) {
+    supabaseState.connected = false;
+    supabaseState.lastError = 'Chưa cấu hình khóa Supabase.';
     console.warn('Chưa cấu hình SUPABASE_KEY / SUPABASE_PUBLISHABLE_KEY, đang chạy tạm bằng dữ liệu local.');
     return;
   }
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rank_players?select=uid,data`, {
-      headers: sbHeaders()
+      headers: sbHeaders(),
+      signal: AbortSignal.timeout(10000)
     });
     if (!res.ok) {
       const errText = await res.text();
+      supabaseState.connected = false;
+      supabaseState.lastError = `HTTP ${res.status}`;
       console.error('Lỗi tải rank từ Supabase:', res.status, errText);
       return;
     }
@@ -75,10 +88,15 @@ async function loadRankFromSupabase() {
           count++;
         }
       }
+      supabaseState.connected = true;
+      supabaseState.lastError = null;
+      supabaseState.syncedPlayers = count;
       dirty = true;
       console.log(`Đã đồng bộ ${count} người chơi từ Supabase.`);
     }
   } catch (e) {
+    supabaseState.connected = false;
+    supabaseState.lastError = e.name === 'TimeoutError' ? 'Hết thời gian chờ kết nối.' : 'Không thể kết nối Supabase.';
     console.error('Không kết nối được Supabase khi khởi động:', e.message);
   }
 }
@@ -95,13 +113,22 @@ async function syncPlayerToSupabase(uid, playerData) {
         uid,
         data: playerData,
         updated_at: new Date().toISOString()
-      })
+      }),
+      signal: AbortSignal.timeout(10000)
     });
+    supabaseState.lastCheckedAt = new Date().toISOString();
     if (!res.ok) {
       const errText = await res.text();
+      supabaseState.connected = false;
+      supabaseState.lastError = `Lưu dữ liệu thất bại (HTTP ${res.status}).`;
       console.error('Lỗi lưu rank lên Supabase:', res.status, errText);
+      return;
     }
+    supabaseState.connected = true;
+    supabaseState.lastError = null;
   } catch (e) {
+    supabaseState.connected = false;
+    supabaseState.lastError = e.name === 'TimeoutError' ? 'Hết thời gian chờ khi lưu.' : 'Lỗi mạng khi lưu dữ liệu.';
     console.error('Lỗi mạng khi lưu rank lên Supabase:', e.message);
   }
 }
@@ -261,6 +288,23 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && p === '/api/ping') {
     return send(res, 200, { ok: true, game: 'rpg-rank', peers: peers.size });
+  }
+
+  // Chỉ trả trạng thái tổng quát; tuyệt đối không gửi URL/khóa bí mật về trình duyệt.
+  if (req.method === 'GET' && p === '/api/status') {
+    return send(res, 200, {
+      ok: true,
+      game: 'rpg-rank',
+      peers: peers.size,
+      rankPlayers: Object.keys(DB.rank).length,
+      supabase: {
+        configured: supabaseState.configured,
+        connected: supabaseState.connected,
+        lastCheckedAt: supabaseState.lastCheckedAt,
+        lastError: supabaseState.lastError,
+        syncedPlayers: supabaseState.syncedPlayers
+      }
+    });
   }
 
   if (req.method === 'GET' && p === '/api/poll') {
