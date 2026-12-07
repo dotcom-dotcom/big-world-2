@@ -291,3 +291,108 @@ partyFinish=function(){
   if(h)h.insertAdjacentHTML('afterend','<div class=result-podium>'+podium+'</div>');
  }catch(e){}
 };
+
+
+/* ===== UX PATCH: math keypad, animated 1v1 queue and ready-up lobby ===== */
+const uxStyle=document.createElement('style');
+uxStyle.textContent=`
+.math-pad{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:10px;border:1px solid var(--ln);border-radius:14px;background:var(--tb)}
+.math-pad button{min-width:42px;margin:0;padding:8px 10px;font-weight:700;background:var(--pn);color:var(--ink)}
+.math-pad button:active{transform:scale(.94)}
+.queue-arena{position:relative;overflow:hidden;border-radius:18px;padding:20px;margin:12px 0;background:radial-gradient(ellipse at 50% 0%,#4268a866,transparent 65%),linear-gradient(135deg,#111b38,#202b52 55%,#121a33);color:#fff;text-align:center;min-height:210px;display:grid;place-items:center}
+.queue-orbit{position:absolute;width:170px;height:170px;border:1px solid #ffffff38;border-radius:50%;animation:queueSpin 5s linear infinite}
+.queue-orbit:before,.queue-orbit:after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:#7de4ff;box-shadow:0 0 18px #7de4ff}
+.queue-orbit:before{top:15px;left:25px}.queue-orbit:after{bottom:20px;right:18px;background:#ffbd68;box-shadow:0 0 18px #ffbd68}
+.queue-vs{position:relative;display:flex;align-items:center;justify-content:center;gap:22px;font-size:clamp(2.3rem,9vw,4rem);z-index:1}
+.queue-vs .qv{animation:queueFloat 1.8s ease-in-out infinite alternate;filter:drop-shadow(0 5px 12px #0008)}
+.queue-vs .qv:last-child{animation-delay:.5s}
+.queue-search{font-weight:800;letter-spacing:.12em;margin-top:12px}
+.queue-dots:after{content:'';animation:queueDots 1.2s steps(4,end) infinite}
+.queue-meter{height:7px;background:#ffffff28;border-radius:9px;overflow:hidden;margin:12px auto 0;max-width:260px}
+.queue-meter i{display:block;height:100%;width:35%;border-radius:9px;background:linear-gradient(90deg,#70d6ff,#ffc66d);animation:queueMeter 2.4s ease-in-out infinite}
+.queue-vs-card{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:12px 0}
+.queue-fighter{border:1px solid var(--ln);border-radius:16px;padding:14px 8px;text-align:center;background:var(--tb);min-width:0}
+.queue-fighter .qf-avatar{font-size:2.5rem;display:block}
+.queue-fighter small{display:block;overflow-wrap:anywhere}
+.queue-vs-mark{font-size:1.5rem;font-weight:900;color:var(--gd)}
+.lobby-hero{border-radius:18px;padding:18px;color:#fff;background:radial-gradient(circle at 90% 0%,#ffffff30,transparent 40%),linear-gradient(120deg,#17284e,#315d80);margin-bottom:12px}
+.lobby-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.lobby-slot{border:1px solid var(--ln);border-radius:15px;padding:12px;background:var(--tb);min-height:104px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+.lobby-slot.empty{border-style:dashed;opacity:.75;justify-content:center;text-align:center}
+.lobby-slot .ls-av{font-size:2rem;flex:none}
+.lobby-slot.ready{border-color:#18a879;box-shadow:inset 0 0 0 1px #18a87955}
+.ready-tag{font-size:.72rem;font-weight:800;color:#18a879}
+.lobby-action{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.lobby-action button{flex:1;min-width:135px}
+@keyframes queueSpin{to{transform:rotate(360deg)}}
+@keyframes queueFloat{to{transform:translateY(-9px) rotate(5deg)}}
+@keyframes queueDots{0%{content:''}25%{content:'.'}50%{content:'..'}75%,100%{content:'...'}}
+@keyframes queueMeter{0%{transform:translateX(-120%)}100%{transform:translateX(360%)}}
+@media(max-width:420px){.lobby-grid{grid-template-columns:1fr}.queue-vs-card{gap:5px}.queue-fighter{padding:10px 4px}}
+@media(prefers-reduced-motion:reduce){.queue-orbit,.queue-vs .qv,.queue-dots:after,.queue-meter i{animation:none!important}}
+`;
+document.head.appendChild(uxStyle);
+const MATH_KEYS=['x','²','³','√','π','÷','×','−','+','±','(',')','≤','≥','=' ,'^'];
+function addMathPad(inputId){
+ const input=document.getElementById(inputId);if(!input||!input.parentNode)return;
+ const old=document.getElementById(inputId+'-pad');if(old)old.remove();
+ const pad=document.createElement('div');pad.className='math-pad';pad.id=inputId+'-pad';
+ pad.setAttribute('aria-label','Bàn phím ký hiệu toán học');
+ MATH_KEYS.forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{const el=document.getElementById(inputId);if(!el)return;const a=el.selectionStart==null?el.value.length:el.selectionStart,z=el.selectionEnd==null?a:el.selectionEnd;el.value=el.value.slice(0,a)+k+el.value.slice(z);el.focus();el.setSelectionRange(a+k.length,a+k.length);el.dispatchEvent(new Event('input',{bubbles:true}))};pad.appendChild(b)});
+ input.parentNode.insertBefore(pad,input.nextSibling);
+}
+function mathPadAfterDraw(){addMathPad('fi')}
+const _drawMath=draw;
+draw=function(){_drawMath();if(B&&B.ph==='q'&&B.cq&&!B.cq[3])mathPadAfterDraw()};
+const _mtQMath=mtQ;
+mtQ=function(){_mtQMath();if(OM&&OM.state==='play'&&kd(OM.qs[OM.i])==='f')addMathPad('fi')};
+const _partyQuestionMath=partyQuestion;
+partyQuestion=function(){_partyQuestionMath();if(PARTY&&PARTY.state==='play'&&kd(PARTY.qs[PARTY.i])==='f')addMathPad('panswer')};
+const _mmStartVisual=mmStart;
+mmStart=function(){
+ _mmStartVisual();
+ if(ON.st!=='q')return;
+ const c=app.querySelector('.c');if(!c)return;
+ const visual=document.createElement('div');visual.className='queue-arena';
+ visual.innerHTML='<div><div class=queue-orbit></div><div class=queue-vs><span class=qv>🧙</span><b>VS</b><span class=qv>❔</span></div><div class=queue-search>ĐANG TÌM ĐỐI THỦ<span class=queue-dots></span></div><div class=queue-meter><i></i></div><p style="opacity:.8;margin:10px 0 0">Đấu trường đang dò tìm đối thủ ngang trình</p></div>';
+ c.insertBefore(visual,c.querySelector('#mmc'));
+ const tip=document.createElement('p');tip.className='mu';tip.textContent='Giữ màn hình mở để không bỏ lỡ trận đấu. Bạn sẽ thấy thông tin đối thủ ngay khi ghép thành công.';c.appendChild(tip);
+};
+const _mtTickVisual=mtTick;
+mtTick=function(){
+ _mtTickVisual();
+ if(!OM||OM.state!=='wait')return;
+ const host=app.querySelector('.c');if(!host)return;
+ let panel=host.querySelector('.queue-vs-card');
+ if(!panel){panel=document.createElement('div');panel.className='queue-vs-card';const p=host.querySelector('#mtm');if(p)p.insertAdjacentElement('afterend',panel)}
+ const peers=OM.nr.peers().filter(p=>!p.isMe&&p.presence&&p.presence.rdy===1);
+ const op=peers[0];
+ panel.innerHTML='<div class=queue-fighter><span class=qf-avatar>🧙</span><b>'+pEsc(S.nm||'Bạn')+'</b><small>'+S.rk.rp+' điểm · Sẵn sàng</small></div><div class=queue-vs-mark>VS</div><div class=queue-fighter><span class=qf-avatar>'+(op?pEsc(op.presence.av||'🧙'):'❔')+'</span><b>'+(op?pEsc(op.presence.nick||'Đối thủ'):'Đang tìm…')+'</b><small>'+(op?((+op.presence.rp||1000)+' điểm · Sẵn sàng'):'Đang chờ đối thủ')+'</small></div>';
+};
+function partyToggleReady(){
+ if(!PARTY||PARTY.state!=='lobby')return;
+ PARTY.ready=!PARTY.ready;
+ PARTY.room.presence({partyReady:PARTY.ready?1:0}).then(()=>partyLobbyDraw()).catch(()=>{PARTY.ready=!PARTY.ready;alert('Không cập nhật được trạng thái sẵn sàng. Hãy thử lại.')});
+}
+partyLobbyDraw=function(){
+ if(!PARTY||PARTY.state!=='lobby')return;
+ const ps=partyMembers(),me=ps.find(p=>p.isMe),allReady=ps.length>=2&&ps.every(p=>p.presence.partyReady===1);
+ const escName=v=>pEsc(String(v||'Người chơi').slice(0,18));
+ let html=H()+'<button class=l onclick="partyLeave()">← Rời phòng</button><div class=c>';
+ html+='<div class=lobby-hero><div style="opacity:.8;font-size:.78rem;letter-spacing:.12em;font-weight:800">ĐẤU TRƯỜNG TRI THỨC · MULTIPLAYER</div><h2>⚔️ Phòng '+pEsc(PARTY.code)+'</h2><p>Gọi đồng đội vào trận — chỉ bắt đầu khi mọi người đã sẵn sàng.</p><div style="font-size:1.4rem;letter-spacing:4px"><b>'+pEsc(PARTY.code)+'</b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+PARTY.code+'\')">Sao chép mã</button></div></div>';
+ html+='<div class=row style="justify-content:space-between"><b>👥 Người chơi</b><b>'+ps.length+'/6</b></div><div class=lobby-grid>';
+ ps.forEach(p=>{const pr=p.presence||{},isReady=pr.partyReady===1;html+='<div class="lobby-slot '+(isReady?'ready':'')+'"><span class=ls-av>'+pEsc(pr.partyAv||'🧙')+'</span><div style="min-width:0"><b>'+escName(pr.partyNick)+'</b><small style="display:block">'+(pr.partyHost?'👑 Chủ phòng':'Đồng đội')+'</small><span class=ready-tag>'+(isReady?'✓ ĐÃ SẴN SÀNG':'◷ ĐANG CHUẨN BỊ')+'</span></div></div>'});
+ for(let i=ps.length;i<Math.min(6,PARTY.mode==='teams'?4:6);i++)html+='<div class="lobby-slot empty"><div><div style="font-size:1.6rem">＋</div><small>Đang chờ đồng đội…</small></div></div>';
+ html+='</div>';
+ if(PARTY.host)html+='<label for=pmode><b>Chế độ trận đấu</b></label><select id=pmode style="width:100%;padding:10px;border-radius:10px;margin-top:6px" onchange="PARTY.mode=this.value"><option value=versus>⚔️ Đối kháng — tính điểm riêng</option><option value=coop>🛡️ Hợp tác — cộng điểm đội</option></select>';
+ html+='<div class=lobby-action><button class="'+(PARTY.ready?'':'b')+'" onclick="partyToggleReady()">'+(PARTY.ready?'✓ Đã sẵn sàng · Bấm để hủy':'⚡ Tôi đã sẵn sàng')+'</button>';
+ if(PARTY.host)html+='<button class=b '+(allReady?'':'disabled')+' onclick="partyLaunch()">🚀 Bắt đầu trận</button>';
+ html+='</div><p class=mu>'+(ps.length<2?'Cần ít nhất 2 người trong phòng.':allReady?'Tất cả đã sẵn sàng! Chủ phòng có thể bắt đầu.':'Đang chờ '+ps.filter(p=>p.presence.partyReady!==1).length+' người sẵn sàng.')+'</p><button onclick="partyLeave()">Rời phòng</button></div>';
+ app.innerHTML=html;const sel=document.querySelector('#pmode');if(sel)sel.value=PARTY.mode;
+};
+const _partyLaunchReady=partyLaunch;
+partyLaunch=async function(){
+ if(!PARTY||!PARTY.host||PARTY.state!=='lobby')return;
+ const ps=partyMembers();if(ps.length<2||!ps.every(p=>p.presence.partyReady===1)){partyLobbyDraw();return}
+ return _partyLaunchReady();
+};
