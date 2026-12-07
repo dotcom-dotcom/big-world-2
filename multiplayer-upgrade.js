@@ -554,20 +554,20 @@ const EXTRA=[
 Q.push(...EXTRA);
 const style=document.createElement('style');
 style.textContent=
-'body{background-image:radial-gradient(ellipse at 8% 4%,rgba(67,119,180,.12),transparent 32%),radial-gradient(ellipse at 92% 18%,rgba(174,133,57,.10),transparent 28%),radial-gradient(ellipse at 50% 100%,rgba(50,145,126,.08),transparent 38%)}\\n'+
-'.w{position:relative;isolation:isolate}\\n'+
-'.w:before{content:"✦　·　✧　　　✦　　·　✧";position:fixed;z-index:-1;top:13vh;right:3vw;color:var(--gd);opacity:.22;font-size:clamp(18px,3vw,34px);letter-spacing:.35em;pointer-events:none;animation:worldTwinkle 5s ease-in-out infinite alternate}\\n'+
-'.w:after{content:"◈";position:fixed;z-index:-1;left:3vw;bottom:12vh;color:var(--ac);opacity:.13;font-size:clamp(48px,8vw,100px);pointer-events:none;animation:worldFloat 7s ease-in-out infinite}\\n'+
-'.c{position:relative;overflow:hidden;box-shadow:0 5px 18px rgba(20,35,70,.045);border-radius:15px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}\\n'+
-'.c:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--ac),var(--gd),transparent);opacity:.55;pointer-events:none}\\n'+
-'.c:after{content:"✧";position:absolute;right:12px;top:8px;color:var(--gd);opacity:.22;font-size:1.1rem;pointer-events:none}\\n'+
-'button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}\\n'+
-'button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,35,70,.12)}\\n'+
-'button:active:not(:disabled){transform:translateY(1px) scale(.98)}\\n'+
-'.q{line-height:1.65}\\n'+
-'@keyframes worldTwinkle{from{opacity:.1;transform:translateY(0)}to{opacity:.34;transform:translateY(-9px)}}\\n'+
-'@keyframes worldFloat{50%{transform:translateY(-16px) rotate(12deg)}}\\n'+
-'@media(max-width:520px){.w:before{right:1vw;top:8vh}.w:after{left:0;bottom:8vh}}\\n'+
+'body{background-image:radial-gradient(ellipse at 8% 4%,rgba(67,119,180,.12),transparent 32%),radial-gradient(ellipse at 92% 18%,rgba(174,133,57,.10),transparent 28%),radial-gradient(ellipse at 50% 100%,rgba(50,145,126,.08),transparent 38%)}\n'+
+'.w{position:relative;isolation:isolate}\n'+
+'.w:before{content:"✦　·　✧　　　✦　　·　✧";position:fixed;z-index:-1;top:13vh;right:3vw;color:var(--gd);opacity:.22;font-size:clamp(18px,3vw,34px);letter-spacing:.35em;pointer-events:none;animation:worldTwinkle 5s ease-in-out infinite alternate}\n'+
+'.w:after{content:"◈";position:fixed;z-index:-1;left:3vw;bottom:12vh;color:var(--ac);opacity:.13;font-size:clamp(48px,8vw,100px);pointer-events:none;animation:worldFloat 7s ease-in-out infinite}\n'+
+'.c{position:relative;overflow:hidden;box-shadow:0 5px 18px rgba(20,35,70,.045);border-radius:15px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}\n'+
+'.c:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--ac),var(--gd),transparent);opacity:.55;pointer-events:none}\n'+
+'.c:after{content:"✧";position:absolute;right:12px;top:8px;color:var(--gd);opacity:.22;font-size:1.1rem;pointer-events:none}\n'+
+'button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}\n'+
+'button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,35,70,.12)}\n'+
+'button:active:not(:disabled){transform:translateY(1px) scale(.98)}\n'+
+'.q{line-height:1.65}\n'+
+'@keyframes worldTwinkle{from{opacity:.1;transform:translateY(0)}to{opacity:.34;transform:translateY(-9px)}}\n'+
+'@keyframes worldFloat{50%{transform:translateY(-16px) rotate(12deg)}}\n'+
+'@media(max-width:520px){.w:before{right:1vw;top:8vh}.w:after{left:0;bottom:8vh}}\n'+
 '@media(prefers-reduced-motion:reduce){.w:before,.w:after{animation:none!important}}';
 document.head.appendChild(style);
 console.info('[Question Pack] Added '+EXTRA.length+' questions; total '+Q.length);
