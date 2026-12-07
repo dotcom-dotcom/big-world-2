@@ -63,26 +63,27 @@ partyLaunch=async function(){
 partyQuestions=function(seed,subject){
  let x=seed>>>0;function rnd(){x=(x*1664525+1013904223)>>>0;return x/4294967296}
  let pool=Q.filter(q=>q&&['c','f'].includes(kd(q))&&(subject==='all'||q[0]===Number(subject)));
- const out=[];while(out.length<10&&pool.length){const j=Math.floor(rnd()*pool.length);out.push(pool[j]);pool.splice(j,1)}
+ const out=[];while(out.length<((PARTY&&PARTY.settings&&PARTY.settings.count)||10)&&pool.length){const j=Math.floor(rnd()*pool.length);out.push(pool[j]);pool.splice(j,1)}
  return out;
 };
-partyStart=function(seed,mode,subject){
+partyStart=function(seed,mode,subject,settings){
+ if(settings&&typeof settings==='object')PARTY.settings={count:Math.max(5,Math.min(30,+settings.count||10)),seconds:Math.max(10,Math.min(90,+settings.seconds||20))};
  if(!PARTY||PARTY.state!=='lobby')return;
  PARTY.mode=mode||'ffa';PARTY.subject=subject==null?'all':subject;PARTY.qs=partyQuestions(seed,PARTY.subject);
- if(PARTY.qs.length<10){alert('Môn này chưa đủ 10 câu trắc nghiệm/điền đáp án đã duyệt. Hãy chọn Tất cả môn.');partyLobbyDraw();return}
+ if(PARTY.qs.length<((PARTY.settings&&PARTY.settings.count)||10)){alert('Môn này chưa đủ số câu đã chọn. Hãy chọn môn khác hoặc giảm số câu.');partyLobbyDraw();return}
  PARTY.i=0;PARTY.score=0;PARTY.answers=[];PARTY.done=false;PARTY.state='play';
  PARTY.room.presence({partyScore:0,partyI:0,partyDone:0,partyMode:PARTY.mode,partyCls:classId()}).catch(function(){});
  partyQuestion();
 };
 partyQuestion=function(){
  if(!PARTY||PARTY.state!=='play')return;
- const q=PARTY.qs[PARTY.i],kind=kd(q),limit=kind==='f'?25:20,lv=skillLevel(classId()),bonus=lv===2?6:lv===1?2:0;
+ const q=PARTY.qs[PARTY.i],kind=kd(q),limit=(PARTY.settings&&PARTY.settings.seconds)||(kind==='f'?25:20),lv=skillLevel(classId()),bonus=lv===2?6:lv===1?2:0;
  PARTY.qStart=Date.now();PARTY.qLimit=limit;PARTY.skillBonus=bonus;
  let answerHtml='';
  if(kind==='c')answerHtml=q[3].map((v,i)=>'<button class=o onclick="partyAnswer('+i+')">'+pEsc(v)+'</button>').join('');
  else answerHtml='<input id=panswer autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')partyAnswerInputGo()"><button class=b onclick="partyAnswerInputGo()">Trả lời</button>';
  const labels={duel:'⚔️ 1v1',teams:'🛡️ 2v2',ffa:'🔥 Tự do'};
- app.innerHTML=H()+'<div class=c><div class=row><b>'+labels[PARTY.mode]+'</b><span>Câu '+(PARTY.i+1)+'/10 · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu>'+pEsc(className())+' · '+(bonus?'✨ Kỹ năng class +'+bonus+' điểm/câu đúng':'Chưa có kỹ năng class')+'</p><p class=mu id=pprogress></p><small>'+pEsc(SJ[q[0]][0])+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
+ app.innerHTML=H()+'<div class=c><div class=row><b>'+labels[PARTY.mode]+'</b><span>Câu '+(PARTY.i+1)+'/'+PARTY.qs.length+' · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu>'+pEsc(className())+' · '+(bonus?'✨ Kỹ năng class +'+bonus+' điểm/câu đúng':'Chưa có kỹ năng class')+'</p><p class=mu id=pprogress></p><small>'+pEsc(SJ[q[0]][0])+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
  const inp=document.querySelector('#panswer');if(inp)inp.focus();clearInterval(PARTY.timer);
  PARTY.timer=setInterval(function(){if(!PARTY||PARTY.state!=='play')return;const left=limit-(Date.now()-PARTY.qStart)/1000,e=document.querySelector('#ptimer');if(e)e.textContent=Math.max(0,Math.ceil(left));if(left<=0)partyAnswer(null)},200);
  partyProgress();
@@ -744,4 +745,57 @@ style.textContent=
 '@media(prefers-reduced-motion:no-preference){.c{animation:cardArrive .28s ease-out both}@keyframes cardArrive{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:none}}}';
 document.head.appendChild(style);
 console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length);
+})();
+
+(function(){
+ const baseLobbyDraw=partyLobbyDraw;
+ partyLobbyDraw=function(){
+  baseLobbyDraw();
+  if(!PARTY||PARTY.state!=='lobby')return;
+  const card=app.querySelector('.c');if(!card)return;
+  const ps=partyMembers(),cfg=PARTY.settings||(PARTY.settings={count:10,seconds:20});
+  if(PARTY.host){
+   ps.forEach(p=>{
+    if(p.isMe||(p.presence&&p.presence.partyHost))return;
+    const row=Array.from(card.querySelectorAll('.lobby-slot')).find(el=>el.textContent.includes(String(p.presence.partyNick||'')));
+    if(!row||row.querySelector('.kick-player'))return;
+    const b=document.createElement('button');b.className='kick-player';b.textContent='Kick';b.style.cssText='margin-left:auto;padding:6px 10px;border-radius:9px;border:1px solid #d66;background:#fff1f1;color:#a22;font-weight:700';
+    b.onclick=async()=>{if(!confirm('Đuổi '+(p.presence.partyNick||'người chơi')+' khỏi phòng?'))return;try{await PARTY.room.kick(p.peer);partyLobbyDraw()}catch(err){alert('Không kick được: '+err.message)}};
+    row.appendChild(b);
+   });
+   const box=document.createElement('div');box.style.cssText='margin-top:18px;padding:16px;border:1px solid var(--ln);border-radius:14px';
+   box.innerHTML='<h3>⚙️ Cài đặt trận đấu</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><label>Môn học<select id="psubject" style="width:100%;padding:10px"><option value="all">Tất cả môn</option>'+SJ.map((v,i)=>'<option value="'+i+'">'+pEsc(v[0])+'</option>').join('')+'</select></label><label>Số câu<select id="pcount" style="width:100%;padding:10px"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></label><label>Giây mỗi câu<select id="pseconds" style="width:100%;padding:10px"><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option><option>90</option></select></label></div><p class="mu">Thiết lập được đồng bộ cho tất cả người chơi.</p>';
+   card.appendChild(box);
+   const sub=box.querySelector('#psubject'),count=box.querySelector('#pcount'),seconds=box.querySelector('#pseconds');
+   sub.value=String(PARTY.subject==null?'all':PARTY.subject);count.value=String(cfg.count||10);seconds.value=String(cfg.seconds||20);
+   [sub,count,seconds].forEach(el=>el.addEventListener('change',()=>{PARTY.subject=sub.value;PARTY.settings={count:+count.value,seconds:+seconds.value}}));
+  }
+ };
+ partyLaunch=async function(){
+  if(!PARTY||!PARTY.host||PARTY.state!=='lobby')return;
+  const cfg=PARTY.settings||(PARTY.settings={count:10,seconds:20}),subject=PARTY.subject==null?'all':PARTY.subject;
+  const n=partyMembers().length,m=PARTY.mode||'duel';
+  if(m==='duel'&&n!==2)return alert('Chế độ 1v1 cần đúng 2 người.');
+  if(m==='teams'&&n!==4)return alert('Chế độ 2v2 cần đúng 4 người.');
+  if(m==='ffa'&&(n<2||n>6))return alert('Tự do cần từ 2 đến 6 người.');
+  const seed=Math.floor(Math.random()*2000000000)+1;
+  if(partyQuestions(seed,subject).length<cfg.count)return alert('Môn này chưa đủ câu. Hãy chọn Tất cả môn hoặc giảm số câu.');
+  try{await PARTY.room.emit('party',{type:'start',seed,mode:m,subject,settings:cfg});partyStart(seed,m,subject,cfg)}
+  catch(err){alert('Không gửi được lệnh bắt đầu: '+err.message)}
+ };
+ const baseMenu=partyMenu;
+ partyMenu=function(){
+  baseMenu();if(!ON.ready)return;
+  const card=app.querySelector('.c');if(!card)return;
+  const box=document.createElement('section');box.style.cssText='margin-top:18px;padding:16px;border:1px solid var(--ln);border-radius:14px';
+  const read=()=>{try{return JSON.parse(localStorage.getItem('rpgFriends')||'[]')}catch(e){return[]}};
+  const draw=()=>{
+   const fs=read();
+   box.innerHTML='<h3>👥 Bạn bè</h3><p class="mu">Mã bạn bè của bạn: <b>'+pEsc(ON.uid||'')+'</b> <button id="copy-fcode">Sao chép</button></p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="friend-code" maxlength="40" placeholder="Nhập mã bạn bè" style="flex:1;min-width:180px;padding:10px"><button id="add-friend">Thêm bạn</button></div><div style="margin-top:10px">'+(fs.length?fs.map(f=>'<div class="row" style="justify-content:space-between"><span>🤝 '+pEsc(f)+'</span><button data-del="'+pEsc(f)+'">Xóa</button></div>').join(''):'<p class="mu">Chưa có bạn bè. Hãy chia sẻ mã của bạn.</p>')+'</div>';
+   box.querySelector('#copy-fcode').onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(ON.uid||'')};
+   box.querySelector('#add-friend').onclick=()=>{const v=String(box.querySelector('#friend-code').value||'').trim();if(!/^[a-z0-9]{6,40}$/i.test(v)||v===ON.uid)return alert('Mã bạn bè không hợp lệ.');const a=read();if(a.includes(v))return alert('Đã có trong danh sách.');a.push(v);localStorage.setItem('rpgFriends',JSON.stringify(a));draw()};
+   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{localStorage.setItem('rpgFriends',JSON.stringify(read().filter(x=>x!==b.dataset.del)));draw()});
+  };
+  draw();card.appendChild(box);
+ };
 })();
