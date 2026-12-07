@@ -468,3 +468,107 @@ partyLobbyDraw=function(){
  sel.value=['duel','teams','ffa'].includes(PARTY.mode)?PARTY.mode:'duel';
 };
 })();
+
+/* ===== BIG QUESTION EXPANSION + WORLD DECOR ===== */
+(function(){
+if(typeof Q==='undefined'||!Array.isArray(Q)||window.__questionPackV2)return;
+window.__questionPackV2=true;
+const EXTRA=[
+[0,1,"Giá trị của biểu thức 3²+4² là:",["7","12","25","49"],2,"3²+4²=9+16=25."],
+[0,1,"Nếu 2x+5=17 thì x bằng:",null,["6"],"2x=12 nên x=6."],
+[0,1,"Số nào sau đây là số nguyên tố?",["21","27","29","33"],2,"29 chỉ có hai ước dương là 1 và 29."],
+[0,1,"Giá trị tuyệt đối của −15 là:",null,["15"],"|−15|=15."],
+[0,1,"Tổng ba góc trong một tam giác bằng bao nhiêu độ?",null,["180"],"Tổng ba góc trong một tam giác bằng 180°."],
+[0,2,"Nghiệm của phương trình 5x+2=3x+10 là:",null,["4"],"2x=8 nên x=4."],
+[0,2,"Đường tròn bán kính 3 cm có chu vi (π=3,14) là:",null,["18,84","18.84"],"C=2πr=18,84 cm."],
+[0,2,"Trung bình cộng của 4, 6, 8, 10 là:",null,["7"],"(4+6+8+10)/4=7."],
+[0,3,"Phân tích x²−9 thành nhân tử:",["(x−3)(x+3)","(x−9)(x+1)","(x−3)²","(x+9)(x−1)"],0,"Hiệu hai bình phương: x²−9=(x−3)(x+3)."],
+[0,3,"Giải bất phương trình 2x−4>6:",["x>5","x<5","x>1","x<1"],0,"2x>10 nên x>5."],
+
+[1,1,"Đơn vị đo cường độ dòng điện là:",["Volt","Ampere","Ohm","Watt"],1,"Cường độ dòng điện đo bằng ampere (A)."],
+[1,1,"Âm thanh không truyền được trong môi trường nào?",["Không khí","Nước","Thép","Chân không"],3,"Âm thanh cần môi trường vật chất để truyền."],
+[1,1,"Dụng cụ đo nhiệt độ là:",["Nhiệt kế","Lực kế","Ampe kế","Vôn kế"],0,"Nhiệt kế dùng để đo nhiệt độ."],
+[1,1,"Ánh sáng truyền trong chân không với tốc độ xấp xỉ:",["300 km/s","3.000 km/s","300.000 km/s","3.000.000 km/s"],2,"Tốc độ ánh sáng khoảng 300.000 km/s."],
+[1,1,"Lực có thể làm vật thay đổi:",["Chỉ màu sắc","Chuyển động hoặc biến dạng","Chỉ khối lượng","Chỉ nhiệt độ"],1,"Lực có thể làm thay đổi chuyển động hoặc gây biến dạng."],
+[1,2,"Một xe đi 150 km trong 3 giờ. Tốc độ trung bình là:",null,["50","50 km/h"],"v=s/t=150/3=50 km/h."],
+[1,2,"Một vật có khối lượng 5 kg. Trọng lượng gần đúng (g=10) là:",null,["50","50 N"],"P=mg=5×10=50 N."],
+[1,2,"Điện trở 4 Ω mắc vào hiệu điện thế 12 V. Cường độ dòng điện là:",null,["3","3 A"],"I=U/R=12/4=3 A."],
+[1,3,"Một máy thực hiện công 600 J trong 20 s. Công suất là:",null,["30","30 W"],"P=A/t=600/20=30 W."],
+[1,3,"Hai điện trở 2 Ω và 3 Ω mắc nối tiếp. Điện trở tương đương là:",null,["5","5 Ω"],"Mắc nối tiếp: R=R1+R2=5 Ω."],
+
+[2,1,"Kí hiệu hóa học của vàng là:",["Ag","Au","Fe","Al"],1,"Vàng có kí hiệu Au."],
+[2,1,"Dung dịch có pH nhỏ hơn 7 thường có tính:",["Acid","Base","Trung tính","Không xác định"],0,"pH<7 biểu thị môi trường acid."],
+[2,1,"Công thức hóa học của khí oxygen là:",["O","O₂","O₃","CO₂"],1,"Oxygen trong không khí tồn tại chủ yếu dạng phân tử O₂."],
+[2,1,"Chất nào là kim loại ở điều kiện thường?",["Lưu huỳnh","Oxygen","Đồng","Carbon"],2,"Đồng (Cu) là kim loại."],
+[2,1,"Nước tinh khiết có công thức:",["H₂O","HO₂","H₂O₂","OH"],0,"Phân tử nước gồm hai H và một O."],
+[2,2,"Một mol chất chứa khoảng bao nhiêu hạt?",["6,02×10²³","3×10⁸","9,8","1.000"],0,"Số Avogadro xấp xỉ 6,02×10²³."],
+[2,2,"Khí nào làm đục nước vôi trong?",["O₂","CO₂","H₂","N₂"],1,"CO₂ tạo kết tủa CaCO₃ với nước vôi trong."],
+[2,2,"Phản ứng hóa học là quá trình biến đổi:",["Chất này thành chất khác","Chỉ thay đổi trạng thái","Chỉ thay đổi kích thước","Chỉ hòa tan"],0,"Phản ứng hóa học tạo ra chất mới."],
+[2,3,"Khối lượng mol của CO₂ (C=12, O=16) là:",null,["44","44 g/mol"],"M=12+2×16=44 g/mol."],
+[2,3,"Dung dịch chứa 0,5 mol NaCl trong 2 lít có nồng độ mol là:",null,["0,25","0.25"],"C=n/V=0,5/2=0,25 mol/L."],
+
+[3,1,"Cơ quan quang hợp chủ yếu của cây xanh là:",["Rễ","Thân gỗ","Lá","Hoa"],2,"Lá chứa nhiều lục lạp, là cơ quan quang hợp chủ yếu."],
+[3,1,"Máu thuộc loại mô nào?",["Mô biểu bì","Mô liên kết","Mô cơ","Mô thần kinh"],1,"Máu là một dạng mô liên kết."],
+[3,1,"Cơ quan nào bơm máu đi khắp cơ thể người?",["Phổi","Gan","Tim","Thận"],2,"Tim co bóp để bơm máu trong hệ tuần hoàn."],
+[3,1,"Sinh vật sản xuất trong hệ sinh thái thường là:",["Thực vật xanh","Động vật ăn thịt","Nấm phân hủy","Động vật ăn cỏ"],0,"Thực vật xanh tự tổng hợp chất hữu cơ nhờ quang hợp."],
+[3,1,"Vật chất di truyền chủ yếu của sinh vật là:",["DNA","Tinh bột","Cellulose","Nước"],0,"DNA lưu trữ thông tin di truyền ở phần lớn sinh vật."],
+[3,2,"Quá trình cây xanh sử dụng ánh sáng để tổng hợp chất hữu cơ gọi là:",["Hô hấp","Quang hợp","Thoát hơi nước","Lên men"],1,"Quang hợp sử dụng năng lượng ánh sáng để tổng hợp chất hữu cơ."],
+[3,2,"Cơ quan trao đổi khí chủ yếu ở người là:",["Dạ dày","Phổi","Thận","Ruột non"],1,"Phổi là nơi trao đổi O₂ và CO₂."],
+[3,2,"Sinh vật phân giải trong chuỗi thức ăn có vai trò:",["Tạo ánh sáng","Phân hủy chất hữu cơ","Ngừng tuần hoàn","Tạo khoáng vật mới"],1,"Vi khuẩn và nấm phân giải xác và chất thải hữu cơ."],
+[3,3,"Một tế bào nguyên phân 4 lần liên tiếp tạo ra bao nhiêu tế bào?",null,["16"],"2⁴=16 tế bào."],
+[3,3,"Tế bào sinh dưỡng người thường có bao nhiêu nhiễm sắc thể?",null,["46"],"Tế bào sinh dưỡng người có 23 cặp, tổng cộng 46 NST."],
+
+[4,1,"Chiến thắng Bạch Đằng năm 938 gắn với nhân vật nào?",["Ngô Quyền","Lý Thường Kiệt","Trần Quốc Tuấn","Lê Hoàn"],0,"Ngô Quyền lãnh đạo chiến thắng Bạch Đằng năm 938."],
+[4,1,"Kinh đô của nước Âu Lạc đặt tại:",["Cổ Loa","Hoa Lư","Thăng Long","Phú Xuân"],0,"An Dương Vương xây thành Cổ Loa làm kinh đô Âu Lạc."],
+[4,1,"Ngày Quốc khánh Việt Nam là:",["2/9/1945","30/4/1975","19/8/1945","7/5/1954"],0,"Ngày 2/9/1945, Tuyên ngôn Độc lập được đọc tại Hà Nội."],
+[4,1,"Ai là người lãnh đạo cuộc khởi nghĩa Lam Sơn?",["Lê Lợi","Nguyễn Huệ","Phan Bội Châu","Trương Định"],0,"Lê Lợi lãnh đạo khởi nghĩa Lam Sơn."],
+[4,1,"Văn minh Đông Sơn nổi tiếng với sản phẩm nào?",["Trống đồng","Giấy papyrus","Kim tự tháp","Đấu trường"],0,"Trống đồng Đông Sơn là hiện vật tiêu biểu."],
+[4,2,"Chiến thắng Điện Biên Phủ diễn ra năm nào?",null,["1954"],"Chiến dịch Điện Biên Phủ kết thúc thắng lợi năm 1954."],
+[4,2,"Nhà Trần đã tổ chức kháng chiến chống quân xâm lược nào vào thế kỉ XIII?",["Nguyên – Mông","Minh","Thanh","Tống"],0,"Đại Việt ba lần kháng chiến chống quân Nguyên – Mông."],
+[4,2,"Phong trào Tây Sơn bùng nổ vào năm nào?",null,["1771"],"Phong trào Tây Sơn khởi nghĩa năm 1771."],
+[4,2,"Ai đọc bản Tuyên ngôn Độc lập ngày 2/9/1945?",["Hồ Chí Minh","Võ Nguyên Giáp","Phạm Văn Đồng","Trường Chinh"],0,"Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập."],
+[4,3,"Hiệp định Genève về Đông Dương được kí năm nào?",null,["1954"],"Hiệp định Genève được kí tháng 7 năm 1954."],
+
+[5,1,"Tác giả bài thơ “Qua Đèo Ngang” là:",["Bà Huyện Thanh Quan","Hồ Xuân Hương","Xuân Diệu","Nguyễn Du"],0,"Bà Huyện Thanh Quan là tác giả Qua Đèo Ngang."],
+[5,1,"Từ láy được tạo nên bằng cách:",["Lặp lại âm hoặc vần","Ghép hai từ trái nghĩa","Thêm số vào từ","Đảo vị trí câu"],0,"Từ láy có sự phối hợp lặp âm đầu, vần hoặc cả tiếng."],
+[5,1,"Biện pháp tu từ so sánh thường sử dụng từ ngữ nào?",["như, tựa, giống","vì, nên","nhưng, tuy","nếu, thì"],0,"Các từ như, tựa, giống… thường tạo quan hệ so sánh."],
+[5,1,"“Lão Hạc” là tác phẩm của nhà văn nào?",["Nam Cao","Ngô Tất Tố","Kim Lân","Thạch Lam"],0,"Nam Cao sáng tác truyện ngắn Lão Hạc."],
+[5,1,"Thành phần chính của câu thường gồm:",["Chủ ngữ và vị ngữ","Trạng ngữ và phụ chú","Chỉ định ngữ","Chỉ hô ngữ"],0,"Câu đơn hai thành phần thường có chủ ngữ và vị ngữ."],
+[5,2,"Tác phẩm “Vợ nhặt” do ai sáng tác?",["Kim Lân","Nam Cao","Tô Hoài","Nguyễn Minh Châu"],0,"Kim Lân viết truyện ngắn Vợ nhặt."],
+[5,2,"“Đồng chí” là bài thơ của:",["Chính Hữu","Tố Hữu","Huy Cận","Chế Lan Viên"],0,"Chính Hữu sáng tác bài thơ Đồng chí."],
+[5,2,"Phương thức biểu đạt chính của văn bản nghị luận là:",["Nghị luận","Miêu tả","Biểu cảm","Tự sự"],0,"Văn bản nghị luận dùng lí lẽ và bằng chứng để thuyết phục."],
+[5,3,"“Ai đã đặt tên cho dòng sông?” là bút kí của:",["Hoàng Phủ Ngọc Tường","Nguyễn Tuân","Thạch Lam","Nguyễn Minh Châu"],0,"Tác phẩm là bút kí nổi tiếng của Hoàng Phủ Ngọc Tường."],
+[5,3,"“Vợ chồng A Phủ” là tác phẩm của nhà văn:",["Tô Hoài","Kim Lân","Nam Cao","Nguyễn Huy Tưởng"],0,"Tô Hoài viết truyện Vợ chồng A Phủ."],
+
+[6,1,"Phần mềm dùng để duyệt các trang web gọi là:",["Trình duyệt web","Bảng tính","Hệ điều hành","Trình biên dịch"],0,"Trình duyệt web dùng để truy cập và hiển thị trang web."],
+[6,1,"Thiết bị nào là thiết bị nhập dữ liệu?",["Bàn phím","Màn hình","Loa","Máy chiếu"],0,"Bàn phím là thiết bị nhập."],
+[6,1,"Mật khẩu an toàn nên có đặc điểm nào?",["Dài, khó đoán và độc nhất","Ngày sinh dễ nhớ","Tên của mình","123456"],0,"Mật khẩu mạnh dài, khó đoán và không dùng lại."],
+[6,1,"Internet là:",["Mạng máy tính toàn cầu","Một phần mềm soạn thảo","Một loại CPU","Một thiết bị ngoại vi"],0,"Internet kết nối nhiều mạng máy tính trên phạm vi toàn cầu."],
+[6,1,"Đơn vị thường dùng đo dung lượng lưu trữ lớn hơn byte là:",["Kilobyte","Kilogram","Kilometer","Kelvin"],0,"Kilobyte (KB) là đơn vị dung lượng dữ liệu."],
+[6,2,"Trong bảng tính, công thức thường bắt đầu bằng kí tự nào?",["=","#","@","&"],0,"Công thức trong bảng tính thường bắt đầu bằng dấu bằng."],
+[6,2,"Phishing là hình thức tấn công nhằm:",["Lừa lấy thông tin nhạy cảm","Tăng tốc máy tính","Nén dữ liệu","Sửa lỗi màn hình"],0,"Phishing giả mạo để dụ người dùng cung cấp mật khẩu hoặc dữ liệu."],
+[6,2,"HTML chủ yếu dùng để:",["Tạo cấu trúc trang web","Quản lí bộ nhớ RAM","Diệt virus","Thiết kế vi mạch"],0,"HTML đánh dấu cấu trúc và nội dung trang web."],
+[6,2,"Vòng lặp trong lập trình dùng để:",["Lặp lại một nhóm lệnh","Xóa hệ điều hành","Tăng độ phân giải","Mã hóa ổ cứng"],0,"Vòng lặp thực hiện lặp lại câu lệnh theo điều kiện hoặc số lần."],
+[6,3,"Trong Python, len('hello') trả về:",null,["5"],"Chuỗi hello có 5 kí tự."]
+];
+Q.push(...EXTRA);
+const style=document.createElement('style');
+style.textContent=
+'body{background-image:radial-gradient(ellipse at 8% 4%,rgba(67,119,180,.12),transparent 32%),radial-gradient(ellipse at 92% 18%,rgba(174,133,57,.10),transparent 28%),radial-gradient(ellipse at 50% 100%,rgba(50,145,126,.08),transparent 38%)}\\n'+
+'.w{position:relative;isolation:isolate}\\n'+
+'.w:before{content:"✦　·　✧　　　✦　　·　✧";position:fixed;z-index:-1;top:13vh;right:3vw;color:var(--gd);opacity:.22;font-size:clamp(18px,3vw,34px);letter-spacing:.35em;pointer-events:none;animation:worldTwinkle 5s ease-in-out infinite alternate}\\n'+
+'.w:after{content:"◈";position:fixed;z-index:-1;left:3vw;bottom:12vh;color:var(--ac);opacity:.13;font-size:clamp(48px,8vw,100px);pointer-events:none;animation:worldFloat 7s ease-in-out infinite}\\n'+
+'.c{position:relative;overflow:hidden;box-shadow:0 5px 18px rgba(20,35,70,.045);border-radius:15px;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}\\n'+
+'.c:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--ac),var(--gd),transparent);opacity:.55;pointer-events:none}\\n'+
+'.c:after{content:"✧";position:absolute;right:12px;top:8px;color:var(--gd);opacity:.22;font-size:1.1rem;pointer-events:none}\\n'+
+'button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}\\n'+
+'button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(20,35,70,.12)}\\n'+
+'button:active:not(:disabled){transform:translateY(1px) scale(.98)}\\n'+
+'.q{line-height:1.65}\\n'+
+'@keyframes worldTwinkle{from{opacity:.1;transform:translateY(0)}to{opacity:.34;transform:translateY(-9px)}}\\n'+
+'@keyframes worldFloat{50%{transform:translateY(-16px) rotate(12deg)}}\\n'+
+'@media(max-width:520px){.w:before{right:1vw;top:8vh}.w:after{left:0;bottom:8vh}}\\n'+
+'@media(prefers-reduced-motion:reduce){.w:before,.w:after{animation:none!important}}';
+document.head.appendChild(style);
+console.info('[Question Pack] Added '+EXTRA.length+' questions; total '+Q.length);
+})();
