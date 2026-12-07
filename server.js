@@ -280,6 +280,19 @@ const server = http.createServer((req, res) => {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache'
         });
+        res.end(b.toString('utf8').replace('</body>', '<script src="/multiplayer-upgrade.js"></script></body>'));
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && p === '/multiplayer-upgrade.js') {
+    fs.readFile(path.join(__dirname, 'multiplayer-upgrade.js'), (e, b) => {
+      if (e) {
+        res.writeHead(404);
+        res.end('Thiếu file multiplayer-upgrade.js');
+      } else {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
         res.end(b);
       }
     });
