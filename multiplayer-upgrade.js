@@ -206,3 +206,55 @@ const _questionLook=partyQuestion;
 partyQuestion=function(){if(!PARTY||PARTY.state!=='play')return;_questionLook();try{const c=app.querySelector('.c');if(!c)return;c.classList.add('arena-question');const minis=partyMembers().map(p=>'<span>'+pEsc(p.presence.partyAvatar||p.presence.partyAv||'🧙')+' '+pEsc(p.presence.partyNick||'Người chơi')+' · '+(Number(p.presence.partyI)||0)+'/10</span>').join('');const row=c.querySelector('.row');if(row)row.insertAdjacentHTML('afterend','<div class=arena-mini>'+minis+'</div>')}catch(e){}};
 
 })();
+
+
+/* Final polish: skin reveal, arena entrance and responsive motion. */
+const polishCss=document.createElement('style');
+polishCss.textContent=`
+.look-preview{perspective:900px}
+.look-avatar.skin-reveal{animation:skinReveal .72s cubic-bezier(.2,.8,.2,1) both}
+.look-skin{transition:transform .2s,filter .2s;position:relative;overflow:hidden}
+.look-skin:hover{transform:translateY(-4px);filter:brightness(1.12)}
+.look-pick{transition:transform .18s,box-shadow .18s}
+.look-pick:active,.look-skin button:active{transform:scale(.96)}
+.arena-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at center,#25466fee,#080e1df5);color:white;text-align:center;animation:introFade 1.35s ease both;pointer-events:none}
+.arena-intro-inner{animation:introZoom 1.1s cubic-bezier(.16,1,.3,1) both;padding:24px}
+.arena-intro h1{font-size:clamp(2rem,7vw,4rem);margin:8px 0;text-shadow:0 5px 24px #0009}
+.arena-intro .intro-icons{font-size:clamp(2.5rem,9vw,5rem);letter-spacing:.12em;animation:introPulse .7s ease-in-out infinite alternate}
+.arena-intro p{opacity:.85}
+.party-player{transition:transform .2s,box-shadow .2s}
+.party-player:hover{transform:translateY(-5px);box-shadow:0 12px 28px #0003}
+.party-team{position:relative;overflow:hidden}
+.party-team:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.12;background:linear-gradient(110deg,transparent, currentColor,transparent);transform:translateX(-120%);animation:teamSweep 2.8s ease-in-out infinite}
+.party-team-slots{position:relative}
+.arena-mini span{animation:partyEnter .3s both}
+@keyframes skinReveal{0%{opacity:.5;transform:rotateY(-22deg) scale(.82);filter:brightness(1.8)}65%{transform:rotateY(8deg) scale(1.06)}100%{opacity:1;transform:none;filter:none}}
+@keyframes introFade{0%{opacity:0}12%,72%{opacity:1}100%{opacity:0}}
+@keyframes introZoom{0%{opacity:0;transform:scale(.65) translateY(20px)}45%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes introPulse{to{transform:scale(1.08);filter:drop-shadow(0 0 18px #fff8)}}
+@keyframes teamSweep{0%,65%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media(max-width:520px){.party-team-slots{grid-template-columns:1fr 1fr}.party-player{min-height:125px;padding:8px}.party-player .pav{font-size:2.1rem}.look-skins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.look-avatar.skin-reveal,.arena-intro,.arena-intro-inner,.party-team:before,.party-player,.look-skin,.look-pick{animation:none!important;transition:none!important}}
+`;
+document.head.appendChild(polishCss);
+function revealLook(){const node=app.querySelector('.look-avatar');if(node){node.classList.remove('skin-reveal');void node.offsetWidth;node.classList.add('skin-reveal')}}
+const _pickLookPolish=pickLookAvatar;
+pickLookAvatar=function(i){_pickLookPolish(i);revealLook()};
+const _buyLookPolish=buyLookSkin;
+buyLookSkin=function(id){const before=lookId();_buyLookPolish(id);if(lookId()!==before)revealLook()};
+const _equipLookPolish=equipLookSkin;
+equipLookSkin=function(id){const before=lookId();_equipLookPolish(id);if(lookId()!==before)revealLook()};
+const _partyStartPolish=partyStart;
+partyStart=function(seed,mode,subject){
+ const wasLobby=!!(PARTY&&PARTY.state==='lobby');
+ _partyStartPolish(seed,mode,subject);
+ if(!wasLobby||!PARTY||PARTY.state!=='play')return;
+ try{
+  const label={duel:'ĐỐI ĐẦU 1V1',teams:'ĐẠI CHIẾN 2V2',ffa:'ĐẤU TRƯỜNG TỰ DO'}[PARTY.mode]||'TRẬN ĐẤU BẮT ĐẦU';
+  const players=partyMembers().slice(0,4).map(p=>pEsc((p.presence&&p.presence.partyAvatar)||'🧙')).join('  ');
+  const intro=document.createElement('div');intro.className='arena-intro';
+  intro.innerHTML='<div class=arena-intro-inner><div class=intro-icons>'+players+'</div><h1>'+label+'</h1><p>Chuẩn bị kiến thức · Chinh phục đấu trường</p></div>';
+  document.body.appendChild(intro);setTimeout(()=>intro.remove(),1450);
+  const card=app.querySelector('.c');if(card){card.classList.add('arena-question');card.style.animation='questionIn .55s ease-out both'}
+ }catch(e){}
+};
