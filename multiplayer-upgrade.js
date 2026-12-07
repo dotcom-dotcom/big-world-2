@@ -258,3 +258,36 @@ partyStart=function(seed,mode,subject){
   const card=app.querySelector('.c');if(card){card.classList.add('arena-question');card.style.animation='questionIn .55s ease-out both'}
  }catch(e){}
 };
+
+
+/* Match-end podium cards: celebrate the whole room, not just the score line. */
+const podiumCss=document.createElement('style');
+podiumCss.textContent=`
+.result-podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:16px 0}
+.result-card{border:1px solid var(--ln);border-radius:16px;padding:12px;text-align:center;color:white;position:relative;overflow:hidden;animation:podiumRise .55s cubic-bezier(.2,.8,.2,1) both}
+.result-card:first-child{outline:2px solid #f4ca63;box-shadow:0 8px 25px #e5b94a30}
+.result-card .result-avatar{font-size:2.5rem;display:block;filter:drop-shadow(0 4px 5px #0008)}
+.result-card b,.result-card small{display:block;overflow-wrap:anywhere}
+.result-card small{opacity:.85;margin-top:4px}
+.result-rank{font-size:.75rem;letter-spacing:.08em;font-weight:800;opacity:.9}
+.result-spark{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ffffff24 48%,transparent 68%);transform:translateX(-120%);animation:teamSweep 2.2s ease-in-out infinite}
+@keyframes podiumRise{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.result-card,.result-spark{animation:none!important}}
+`;
+document.head.appendChild(podiumCss);
+const _finishPodium=partyFinish;
+partyFinish=function(){
+ _finishPodium();
+ try{
+  if(!PARTY||PARTY.state!=='result')return;
+  const card=app.querySelector('.c');if(!card)return;
+  const sorted=partyMembers().slice().sort((a,b)=>(Number(b.presence&&b.presence.partyScore)||0)-(Number(a.presence&&a.presence.partyScore)||0));
+  const medals=['🥇','🥈','🥉'];
+  const podium=sorted.map((p,i)=>{
+   const pr=p.presence||{},skin=look(pr.partySkin).id,cls=CL[Math.max(0,Math.min(CL.length-1,Number(pr.partyCls)||0))][0];
+   return '<div class=result-card style="'+lookStyle(skin)+';animation-delay:'+(i*.09)+'s"><span class=result-spark></span><span class=result-rank>'+(medals[i]||('#'+(i+1)))+'</span><span class=result-avatar>'+pEsc(pr.partyAvatar||pr.partyAv||'🧙')+'</span><b>'+pEsc(pr.partyNick||'Người chơi')+'</b><small>'+pEsc(cls)+'</small><small><b>'+(Number(pr.partyScore)||0)+' điểm</b></small></div>';
+  }).join('');
+  const h=card.querySelector('h2');
+  if(h)h.insertAdjacentHTML('afterend','<div class=result-podium>'+podium+'</div>');
+ }catch(e){}
+};
