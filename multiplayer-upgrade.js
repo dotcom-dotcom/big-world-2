@@ -30,7 +30,7 @@ partyEnter=async function(code,host){
   if(PARTY)await partyLeave(true);
   mmStop(true);room=await ON.room.join('p-'+code);
   PARTY={code,room,host,mode:'ffa',subject:'all',state:'lobby',qs:[],i:0,score:0,answers:[],done:false,timer:null,un:null,unP:null};
-  un=room.on('party',function(msg){if(!PARTY||msg.isMe)return;const d=msg.data||{};if(d.type==='start'&&PARTY.state==='lobby')partyStart(d.seed,d.mode,d.subject)});
+  un=room.on('party',function(msg){if(!PARTY||msg.isMe)return;const d=msg.data||{};if(d.type==='start'&&PARTY.state==='lobby')partyStart(d.seed,d.mode,d.subject,d.settings)});
   unP=room.onPeers(function(){if(!PARTY)return;if(PARTY.state==='lobby')partyLobbyDraw();else if(PARTY.state==='play')partyProgress()});
   PARTY.un=un;PARTY.unP=unP;
   await room.presence({party:1,partyHost:host?1:0,partyNick:String(S.nm||'Người chơi').slice(0,16),partyAv:S.av||'🧙',partyScore:0,partyI:0,partyDone:0,partyCls:classId()});
@@ -797,5 +797,40 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
    box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{localStorage.setItem('rpgFriends',JSON.stringify(read().filter(x=>x!==b.dataset.del)));draw()});
   };
   draw();card.appendChild(box);
+ };
+})();
+
+/* Reliability patch: serialize room entry and refresh leaderboard after syncing this player. */
+(function(){
+ let enteringParty=false,rankViewSeq=0;
+ const enter=partyEnter;
+ partyEnter=async function(code,host){
+  if(enteringParty)return;
+  enteringParty=true;
+  const btn=document.querySelector('#pcode')?.parentElement?.querySelector('button');
+  if(btn){btn.disabled=true;btn.textContent='Đang vào phòng…'}
+  try{if(PARTY)await partyLeave(true);await enter(code,host)}
+  finally{enteringParty=false;if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Vào phòng'}}
+ };
+ partyLeave=async function(silent){
+  const p=PARTY;if(!p)return;PARTY=null;
+  try{clearInterval(p.timer);if(p.un)p.un();if(p.unP)p.unP();if(p.room)await p.room.leave()}
+  catch(err){console.warn('Lỗi dọn phòng:',err)}
+  if(!silent)partyMenu();
+ };
+ const baseLb=lbScr;
+ lbScr=async function(){
+  if(!ON.db)return onlineScr();
+  const seq=++rankViewSeq;
+  app.innerHTML=H()+'<button class=l onclick=onlineScr()>← Quay lại</button><div class=c><h2>🏆 Bảng xếp hạng online</h2><p id=lb class=mu>Đang đồng bộ và tải bảng xếp hạng…</p></div>';
+  try{
+   if(ON.uid)await pushRank();
+   const snap=await ON.db.collection('rank').orderBy('rp','desc').limit(30).get();
+   if(seq!==rankViewSeq)return;
+   const el=document.querySelector('#lb');if(!el)return;
+   const rows=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+   el.className='';
+   el.innerHTML=rows.length?rows.map((x,i)=>{const t=tierR(+x.rp||0);return '<div class="row"><span>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+' '+esc(x.av||'🧙')+' <b>'+esc(x.nick||'Người chơi')+'</b>'+(x.id===ON.uid?' (bạn)':'')+'<br><small class=mu>Lv '+(+x.lv||1)+' · '+(+x.w||0)+'T/'+(+x.l||0)+'B · tháp '+(+x.tw||0)+'</small></span><b style="color:'+t[2]+'">'+t[0]+' · '+(+x.rp||0)+'</b></div>'}).join(''):'Chưa có ai trên bảng. Hãy là người đầu tiên!';
+  }catch(err){if(seq===rankViewSeq){const el=document.querySelector('#lb');if(el)el.textContent='Không tải được bảng xếp hạng. Hãy thử lại sau.'}}
  };
 })();
