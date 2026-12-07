@@ -1654,7 +1654,7 @@ async function start(){if(started)return started;started=(async()=>{const h=awai
 const mkRoom=name=>{const R=rooms[name]=rooms[name]||{peers:[],pc:[],subs:[]};
 return{presence:async patch=>{await post('room',{op:'presence',room:name,presence:patch})},kick:async target=>{const r=await post('room',{op:'kick',room:name,target});if(r.error)throw new Error(r.error);return r},peers:()=>R.peers,onPeers:f=>{R.pc.push(f);return()=>{R.pc=R.pc.filter(x=>x!==f)}},
 emit:async(topic,data)=>{await post('room',{op:'emit',room:name,topic,data})},on:(topic,fn)=>{const s={topic,fn};R.subs.push(s);return()=>{R.subs=R.subs.filter(x=>x!==s)}},
-join:async n2=>{const r2=mkRoom(n2);await post('room',{op:'join',room:n2});return r2},leave:async()=>{await post('room',{op:'leave',room:name});delete rooms[name]}}};
+join:async n2=>{const r2=mkRoom(n2);const j=await post('room',{op:'join',room:n2});if(j.error)throw new Error(j.error);if(Array.isArray(j.peers)){r2.peers=j.peers.map(p=>({peer:p.peer,by:p.by,isMe:p.peer===peer,presence:p.presence||{},updatedAt:0,sameTab:false,kind:'viewer',guest:true}));r2.pc.slice().forEach(f=>{try{f({})}catch(e){}})}return r2},leave:async()=>{await post('room',{op:'leave',room:name});delete rooms[name]}}};
 const dbApi={doc:p=>({set:async d=>{const r=await post('db',{path:p,data:d});if(r.error)throw new Error(r.error)},get:async()=>{const r=await(await fetch('/api/db?doc='+encodeURIComponent(p))).json();return{exists:!!r.data,id:p.split('/').pop(),data:()=>r.data}}}),
 collection:c=>({orderBy:(f,dir)=>({limit:n=>({get:async()=>{const r=await(await fetch('/api/db?c='+encodeURIComponent(c)+'&order='+encodeURIComponent(f)+'&limit='+n)).json();return{docs:(r.docs||[]).map(d=>({id:d.id,data:()=>d.data}))}}})})})};
 return{__srv:true,use:async n=>{await start();return n=='room'?mkRoom('lobby'):n=='db'?dbApi:n=='user'?{id:async()=>uid}:null}}}
@@ -1691,7 +1691,7 @@ async function partyEnter(code,host){
   app.innerHTML=H()+'<div class=c><h2>Không vào được phòng</h2><p>Mã phòng không hợp lệ, phòng đã đủ 6 người hoặc máy chủ đang bận.</p><button onclick="partyMenu()">Quay lại</button></div>';
  }
 }
-function partyMembers(){return PARTY?PARTY.room.peers().filter(function(p){return p.presence&&p.presence.party===1}):[]}
+function partyMembers(){return PARTY?PARTY.room.peers():[]}
 function partyLobbyDraw(){
  if(!PARTY||PARTY.state!=='lobby')return;
  const ps=partyMembers();let html=H()+'<button class=l onclick="partyLeave()">← Rời phòng</button><div class=c><h2>🏠 Phòng '+pEsc(PARTY.code)+'</h2><p>Gửi mã này cho bạn bè:</p><p style="font-size:1.7rem;letter-spacing:4px"><b>'+pEsc(PARTY.code)+'</b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+PARTY.code+'\')">Sao chép</button></p><p><b>'+ps.length+'/6 người chơi</b></p>';
