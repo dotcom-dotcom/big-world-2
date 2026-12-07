@@ -395,11 +395,21 @@ const server = http.createServer((req, res) => {
         const room = String(b.room || '');
         if (!OK_ROOM.test(room)) return send(res, 400, { error: 'bad room' });
         if (b.op === 'join') {
-          if (pr.rooms.size >= 4 && !pr.rooms.has(room)) return send(res, 400, { error: 'too many rooms' });
+          /* Remove stale memberships before applying limits: old tabs/reconnects must not block a player from joining. */
+          for (const joined of [...pr.rooms]) {
+            const activeRoom = rooms.get(joined);
+            if (!activeRoom || !activeRoom.p.has(pr.peer)) pr.rooms.delete(joined);
+          }
           let r = rooms.get(room);
           if (!r) rooms.set(room, r = { p: new Map() });
+          for (const id of [...r.p.keys()]) {
+            if (!peers.has(id)) r.p.delete(id);
+          }
+          if (!r.p.size && rooms.get(room) === r) rooms.delete(room);
+          if (!rooms.has(room)) rooms.set(room, r = { p: new Map() });
           const roomLimit = room.startsWith('p-') ? 6 : 8;
-          if (r.p.size >= roomLimit && !r.p.has(pr.peer)) return send(res, 400, { error: 'room full' });
+          if (pr.rooms.size >= 12 && !pr.rooms.has(room)) return send(res, 400, { error: 'Bạn đang ở quá nhiều phòng. Hãy rời bớt phòng cũ rồi thử lại.' });
+          if (r.p.size >= roomLimit && !r.p.has(pr.peer)) return send(res, 400, { error: 'Phòng đã đủ ' + roomLimit + ' người.' });
           if (!r.p.has(pr.peer)) r.p.set(pr.peer, {});
           pr.rooms.add(room);
           broadcastPeers(room);
