@@ -424,6 +424,17 @@ const server = http.createServer((req, res) => {
           broadcastPeers(room);
           return send(res, 200, { ok: true });
         }
+        if (b.op === 'kick') {
+          const host = r.p.get(pr.peer) || {};
+          if (host.partyHost !== 1) return send(res, 403, { error: 'only host can kick' });
+          const target = String(b.target || '');
+          if (!target || target === pr.peer || !r.p.has(target)) return send(res, 400, { error: 'invalid target' });
+          const victim = peers.get(target);
+          if (!victim) return send(res, 404, { error: 'player not found' });
+          push(victim, { k: 'msg', room, topic: 'party', data: { type: 'kicked' }, from: { peer: pr.peer, by: pr.uid } });
+          leave(victim, room);
+          return send(res, 200, { ok: true });
+        }
         if (b.op === 'emit') {
           const topic = String(b.topic || '');
           if (!OK_TOPIC.test(topic)) return send(res, 400, { error: 'bad topic' });
