@@ -383,7 +383,8 @@ const server = http.createServer((req, res) => {
           if (pr.rooms.size >= 4 && !pr.rooms.has(room)) return send(res, 400, { error: 'too many rooms' });
           let r = rooms.get(room);
           if (!r) rooms.set(room, r = { p: new Map() });
-          if (r.p.size >= 8 && !r.p.has(pr.peer)) return send(res, 400, { error: 'room full' });
+          const roomLimit = room.startsWith('p-') ? 6 : 8;
+          if (r.p.size >= roomLimit && !r.p.has(pr.peer)) return send(res, 400, { error: 'room full' });
           if (!r.p.has(pr.peer)) r.p.set(pr.peer, {});
           pr.rooms.add(room);
           broadcastPeers(room);
