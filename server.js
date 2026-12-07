@@ -337,7 +337,9 @@ const server = http.createServer((req, res) => {
       }, 20000)
     };
     pr.waiters.push(w);
-    req.on('close', () => {
+    // Theo dõi vòng đời response, không phải request: request GET đã hoàn tất ngay
+    // sau khi nhận header nên req 'close' có thể chạy trước khi long-poll được trả dữ liệu.
+    res.on('close', () => {
       clearTimeout(w.t);
       pr.waiters = pr.waiters.filter(x => x !== w);
     });
