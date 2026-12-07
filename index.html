@@ -1680,7 +1680,7 @@ async function partyEnter(code,host){
   mmStop(true);
   room=await ON.room.join('p-'+code);
   PARTY={code,room,host,mode:'versus',state:'lobby',qs:[],i:0,score:0,answers:[],done:false,timer:null,un:null,unP:null};
-  un=room.on('party',function(msg){if(!PARTY||msg.isMe)return;const d=msg.data||{};if(d.type==='start'&&PARTY.state==='lobby')partyStart(d.seed,d.mode,d.subject,d.settings);else if(d.type==='kicked')partyLeave(true)});
+  un=room.on('party',function(msg){if(!PARTY||msg.isMe)return;const d=msg.data||{};if(d.type==='start'&&PARTY.state==='lobby')partyStart(d.seed,d.mode,d.subject,d.settings);else if(d.type==='kicked')partyLeave(false)});
   unP=room.onPeers(function(){if(!PARTY)return;if(PARTY.state==='lobby')partyLobbyDraw();else if(PARTY.state==='play')partyProgress()});
   PARTY.un=un;PARTY.unP=unP;
   await room.presence({party:1,partyHost:host?1:0,partyNick:String(S.nm||'Người chơi').slice(0,16),partyAv:S.av||'🧙',partyScore:0,partyI:0,partyDone:0});
