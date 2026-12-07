@@ -837,7 +837,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
 
 (function(){
  const baseEnter=partyEnter;
- partyEnter=async function(c,h){await baseEnter(c,h);if(!PARTY||PARTY.bu)return;PARTY.bu=PARTY.room.on('party',m=>{if(!PARTY)return;const d=m.data||{};if(d.type==='claim'&&PARTY.gameMode==='combat'&&d.turn===PARTY.i&&!PARTY.claim){PARTY.claim=d.attacker;if(m.isMe){const me=PARTY.room.peers().find(p=>p.isMe||p.by===ON.uid),targets=partyMembers().filter(p=>p.peer!==me.peer);const q=document.querySelector('.q');if(q){const box=document.createElement('div');box.innerHTML='<b>⚡ Chọn mục tiêu tấn công:</b>'+targets.map(p=>'<button data-id="'+p.peer+'">'+pEsc(p.presence.partyNick||'Người chơi')+'</button>').join('');q.after(box);box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>PARTY.room.emit('party',{type:'hit',turn:PARTY.i,target:b.dataset.id,damage:20}))}}else{const q=document.querySelector('.q');if(q)q.insertAdjacentHTML('afterend','<p>Đối thủ trả lời nhanh hơn, đang chọn mục tiêu…</p>')}}if(d.type==='hit'&&PARTY.gameMode==='combat'&&d.turn===PARTY.i){const t=partyMembers().find(p=>p.peer===d.target);if(t){const hp=Math.max(0,(Number(t.presence.partyHp)||100)-d.damage);t.presence.partyHp=hp;if(t.isMe||t.by===ON.uid)PARTY.room.presence({partyHp:hp}).catch(()=>{})}PARTY.i++;PARTY.claim=null;PARTY.answered=false;if(PARTY.i<PARTY.qs.length)partyQuestion();else partyFinish()}})};
+ partyEnter=async function(c,h){await baseEnter(c,h);if(!PARTY||PARTY.bu)return;PARTY.bu=PARTY.room.on('party',m=>{if(!PARTY)return;const d=m.data||{};if(d.type==='claim'&&PARTY.gameMode==='combat'&&d.turn===PARTY.i&&!PARTY.claim){PARTY.claim=d.attacker;if(m.isMe){const me=partyMembers().find(p=>p.isMe||p.by===ON.uid),targets=partyMembers().filter(p=>p.peer!==me.peer);const q=document.querySelector('.q');if(q){const box=document.createElement('div');box.innerHTML='<b>⚡ Chọn mục tiêu tấn công:</b>'+targets.map(p=>'<button data-id="'+p.peer+'">'+pEsc(p.presence.partyNick||'Người chơi')+'</button>').join('');q.after(box);box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>PARTY.room.emit('party',{type:'hit',turn:PARTY.i,target:b.dataset.id,damage:20}))}}else{const q=document.querySelector('.q');if(q)q.insertAdjacentHTML('afterend','<p>Đối thủ trả lời nhanh hơn, đang chọn mục tiêu…</p>')}}if(d.type==='hit'&&PARTY.gameMode==='combat'&&d.turn===PARTY.i){const t=partyMembers().find(p=>p.peer===d.target);if(t){const hp=Math.max(0,(Number(t.presence.partyHp)||100)-d.damage);t.presence.partyHp=hp;if(t.isMe||t.by===ON.uid)PARTY.room.presence({partyHp:hp}).catch(()=>{})}PARTY.i++;PARTY.claim=null;PARTY.answered=false;if(PARTY.i<PARTY.qs.length)partyQuestion();else partyFinish()}})};
  const draw=partyLobbyDraw;
  partyLobbyDraw=function(){draw();if(!PARTY||PARTY.state!=='lobby'||!PARTY.host)return;const c=app.querySelector('.c');if(!c||c.querySelector('#room-settings'))return;const cfg=PARTY.settings||(PARTY.settings={count:10,seconds:20});const x=document.createElement('section');x.id='room-settings';x.style.cssText='margin-top:16px;padding:16px;border:1px solid #ccd;border-radius:14px';x.innerHTML='<h3>⚙️ Tùy chỉnh phòng</h3><label>Kiểu trận <select id=gm><option value=quiz>Chỉ trả lời câu hỏi</option><option value=combat>Trả lời rồi chiến đấu</option></select></label> <label>Số câu <select id=gc><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></label> <label>Giây/câu <select id=gt><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select></label><p class=mu>Chiến đấu hiện dành cho Tự do (2–6 người); người đúng đầu tiên chọn mục tiêu gây 20 sát thương.</p>';c.appendChild(x);const gm=x.querySelector('#gm'),gc=x.querySelector('#gc'),gt=x.querySelector('#gt');gm.value=PARTY.gameMode||'quiz';gc.value=cfg.count;gt.value=cfg.seconds;[gm,gc,gt].forEach(z=>z.onchange=()=>{PARTY.gameMode=gm.value;PARTY.settings={count:+gc.value,seconds:+gt.value}})};
  partyLaunch=async function(){if(!PARTY||!PARTY.host)return;const n=partyMembers().length,m=PARTY.mode||'ffa',gm=PARTY.gameMode||'quiz',cfg=PARTY.settings||{count:10,seconds:20};if(m==='duel'&&n!==2)return alert('1v1 cần đúng 2 người');if(m==='teams'&&n!==4)return alert('2v2 cần đúng 4 người');if(m==='ffa'&&(n<2||n>6))return alert('Tự do cần 2–6 người');if(gm==='combat'&&m!=='ffa')return alert('Chế độ chiến đấu hiện chỉ chơi Tự do');const seed=Math.floor(Math.random()*2e9)+1,sub=PARTY.subject==null?'all':PARTY.subject,settings={count:cfg.count,seconds:cfg.seconds,gameMode:gm};await PARTY.room.emit('party',{type:'start',seed,mode:m,subject:sub,settings});partyStart(seed,m,sub,settings)};
@@ -862,4 +862,21 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  :root[data-theme=dark] body{background-image:radial-gradient(ellipse at 12% 8%,rgba(74,112,210,.20),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(30,140,118,.16),transparent 34%),radial-gradient(ellipse at 52% 100%,rgba(175,126,47,.10),transparent 42%)}
  `;
  document.head.appendChild(st);
+})();
+
+
+/* Room SDK compatibility: peers may be a method, array, Map, or object depending on host SDK. */
+(function(){
+  function partyRoomPeerList(room){
+    if(!room)return [];
+    try{
+      const raw=room.peers;
+      const value=typeof raw==='function'?raw.call(room):raw;
+      if(Array.isArray(value))return value;
+      if(value&&typeof value.values==='function')return Array.from(value.values());
+      if(value&&typeof value==='object')return Object.values(value);
+    }catch(err){console.warn('Không đọc được danh sách người trong phòng:',err)}
+    return [];
+  }
+  partyMembers=function(){return PARTY?partyRoomPeerList(PARTY.room):[]};
 })();
