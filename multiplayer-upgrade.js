@@ -132,4 +132,77 @@ const oldLobbyAgain=partyLobbyAgain;
 partyLobbyAgain=function(){if(!PARTY)return;clearInterval(PARTY.timer);PARTY.state='lobby';PARTY.i=0;PARTY.score=0;PARTY.answers=[];PARTY.done=false;PARTY.room.presence({partyScore:0,partyI:0,partyDone:0,partyCls:classId()}).catch(function(){});partyLobbyDraw()};
 const oldHome=home;
 home=function(){oldHome();try{const n=app.querySelector('.top');if(n)n.insertAdjacentHTML('afterend','<div><button class=b onclick="partyMenu()">🌐 Phòng online · '+pEsc(className())+'</button></div>')}catch(e){}};
+/* Character looks: selectable avatars, gold-purchased skins and animated party cards. */
+const LOOK=[
+ {id:'base',name:'Mạo hiểm giả',price:0,bg:'linear-gradient(145deg,#263b5b,#16243b)',bd:'#8aa4c8'},
+ {id:'flame',name:'Hỏa diệm',price:180,bg:'linear-gradient(145deg,#7b2d22,#2d1424)',bd:'#ff9166'},
+ {id:'ocean',name:'Hải lưu',price:220,bg:'linear-gradient(145deg,#145b78,#102c4c)',bd:'#64d7ed'},
+ {id:'forest',name:'Lục bảo',price:260,bg:'linear-gradient(145deg,#24583d,#142b32)',bd:'#76d69b'},
+ {id:'royal',name:'Hoàng kim',price:420,bg:'linear-gradient(145deg,#82601d,#392744)',bd:'#ffd66b'}
+];
+const look=id=>LOOK.find(x=>x.id===id)||LOOK[0],lookId=()=>look(S.skin).id;
+const owned=id=>id==='base'||(Array.isArray(S.skins)&&S.skins.includes(id));
+const lookStyle=id=>'background:'+look(id).bg+';border:2px solid '+look(id).bd+';box-shadow:0 0 16px '+look(id).bd+'66';
+window.lookScr=function(){
+ S.skins=Array.isArray(S.skins)?S.skins:['base'];
+ const avs=AV.map((a,i)=>'<button class="look-pick '+(S.av===a?'chosen':'')+'" onclick="pickLookAvatar('+i+')"><span>'+a+'</span><small>'+(S.av===a?'Đang dùng':'Chọn avatar')+'</small></button>').join('');
+ const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" onclick="'+(owned(x.id)?'equipLookSkin(\''+x.id+'\')':'buyLookSkin(\''+x.id+'\')')+'">'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
+ app.innerHTML=H()+'<button class=l onclick="home()">← Menu</button><div class=c><h2>🎭 Ngoại hình nhân vật</h2><p class=mu>Avatar và skin sẽ xuất hiện trong phòng online, đội hình và bảng kết quả.</p><div class=look-preview><div class=look-avatar style="'+lookStyle(lookId())+'"><span>'+pEsc(S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Người chơi')+'</b><small>'+pEsc(className())+' · Lv '+S.lv+'</small></div></div><h3>Avatar</h3><div class=look-grid>'+avs+'</div><h3>Trang phục</h3><div class=look-skins>'+skins+'</div><p class=mu>Vàng: '+S.gold+' 🪙</p></div>';
+};
+window.pickLookAvatar=function(i){if(!Number.isInteger(i)||!AV[i])return;S.av=AV[i];save();lookScr()};
+window.buyLookSkin=function(id){const x=look(id);if(id==='base'||owned(id)||S.gold<x.price)return alert('Không đủ vàng hoặc skin đã sở hữu.');S.gold-=x.price;S.skins=Array.isArray(S.skins)?S.skins:[];S.skins.push(id);S.skin=id;save();lookScr()};
+window.equipLookSkin=function(id){if(!owned(id))return;S.skin=id;save();lookScr()};
+const cosmeticCss=document.createElement('style');
+cosmeticCss.textContent=`
+.look-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0 20px}
+.look-pick{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:13px}
+.look-pick span{font-size:2rem}.look-pick.chosen{outline:3px solid var(--gd);transform:translateY(-2px)}
+.look-skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.look-skin{display:flex;flex-direction:column;gap:8px;border-radius:15px;padding:12px;color:white;min-height:120px}
+.look-skin small{color:#f2f4ff}.look-preview{display:flex;justify-content:center;padding:15px}
+.look-avatar{width:130px;min-height:125px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:white;padding:9px;animation:lookFloat 2.5s ease-in-out infinite}
+.look-avatar span{font-size:2.8rem;filter:drop-shadow(0 4px 5px #0008)}
+.party-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}
+.party-player{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:145px;border-radius:17px;padding:12px;color:white;animation:partyEnter .45s both;overflow:hidden}
+.party-player:after{content:'';position:absolute;inset:-60% auto -60% -80%;width:55%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#ffffff30,transparent);animation:partyShine 3.5s ease-in-out infinite}
+.party-player .pav{font-size:2.6rem;filter:drop-shadow(0 4px 5px #0008);animation:lookFloat 2.3s ease-in-out infinite}
+.party-player b,.party-player small,.party-player .pstat{position:relative;z-index:1;text-align:center}
+.party-player .pstat{font-size:.8rem;opacity:.9}
+.party-team{border:1px solid var(--ln);border-radius:18px;padding:12px;margin:12px 0;background:var(--pn);animation:partyEnter .45s both}
+.party-team h3{margin:0 0 8px}.party-team-a{border-color:#4c9fe8}.party-team-b{border-color:#d58b4e}
+.party-team-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.party-empty{border:1px dashed var(--ln);border-radius:14px;min-height:126px;display:grid;place-items:center;color:var(--mu);text-align:center}
+.arena-question{animation:questionIn .4s ease-out both}.arena-mini{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.arena-mini span{border:1px solid var(--ln);border-radius:9px;padding:3px 7px;background:var(--tb);font-size:.8rem}
+@keyframes partyEnter{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes partyShine{0%,65%{left:-80%}100%{left:150%}}
+@keyframes lookFloat{50%{transform:translateY(-5px)}}
+@keyframes questionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.party-player,.look-avatar,.arena-question,.party-team{animation:none!important}}
+`;
+document.head.appendChild(cosmeticCss);
+const _homeLook=home;
+home=function(){_homeLook();try{const n=app.querySelector('.top');if(n)n.insertAdjacentHTML('afterend','<div class=c style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="'+lookStyle(lookId())+';border-radius:13px;padding:6px 12px;font-size:1.8rem">'+pEsc(S.av||'🧙')+'</div><span><b>'+pEsc(S.nm||'Người chơi')+'</b><br><small class=mu>'+pEsc(look(lookId()).name)+' · '+pEsc(className())+'</small></span><button class=b onclick="lookScr()">🎭 Avatar & Skin</button></div>')}catch(e){}};
+const _charLook=char;
+char=function(){_charLook();try{app.insertAdjacentHTML('afterbegin','<button class=b onclick="lookScr()">🎭 Đổi avatar & trang phục</button>')}catch(e){}};
+const _shopLook=shop;
+shop=function(){_shopLook();try{app.insertAdjacentHTML('beforeend','<div class=c><h3>🎭 Quầy trang phục</h3><p class=mu>Mở bộ sưu tập avatar và skin nhân vật.</p><button class=b onclick="lookScr()">Mở tủ trang phục</button></div>')}catch(e){}};
+const _enterLook=partyEnter;
+partyEnter=async function(code,host){await _enterLook(code,host);if(PARTY)try{await PARTY.room.presence({partyAvatar:S.av||'🧙',partySkin:lookId(),partyCls:classId()})}catch(e){}};
+partyLobbyDraw=function(){
+ if(!PARTY||PARTY.state!=='lobby')return;
+ const ps=partyMembers().slice().sort((a,b)=>String(a.peer).localeCompare(String(b.peer))),mode=PARTY.mode||'ffa',subject=PARTY.subject==null?'all':PARTY.subject;
+ const tile=(p,i)=>{const pr=p.presence||{},sid=look(pr.partySkin).id,me=p.isMe||p.by===ON.uid;
+ return '<div class=party-player style="'+lookStyle(sid)+';animation-delay:'+(i*.07)+'s"><span class=pav>'+pEsc(pr.partyAvatar||pr.partyAv||'🧙')+'</span><b>'+pEsc(pr.partyNick||'Người chơi')+(me?' · Bạn':'')+'</b><small>'+pEsc(CL[Math.max(0,Math.min(CL.length-1,Number(pr.partyCls)||0))][0])+(pr.partyHost?' · 👑 Chủ phòng':'')+'</small><span class=pstat>'+(Number(pr.partyScore)||0)+' điểm · '+(Number(pr.partyI)||0)+'/10 câu</span></div>'};
+ let html=H()+'<button class=l onclick="partyLeave()">← Rời phòng</button><div class=c><h2>🏠 Phòng '+pEsc(PARTY.code)+'</h2><p>Mã phòng mời bạn bè:</p><p style="font-size:1.7rem;letter-spacing:4px"><b>'+pEsc(PARTY.code)+'</b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+PARTY.code+'\')">Sao chép</button></p><p><b>'+ps.length+'/6 người chơi</b></p>';
+ if(mode==='teams'){for(let t=0;t<2;t++){const team=ps.filter((p,i)=>i%2===t);html+='<div class="party-team party-team-'+(t?'b':'a')+'"><h3>'+(t?'🟠 ĐỘI B':'🔵 ĐỘI A')+'</h3><div class=party-team-slots>';for(let j=0;j<2;j++)html+=team[j]?tile(team[j],j):'<div class=party-empty>＋<br>Đang chờ đồng đội</div>';html+='</div></div>'}}
+ else html+='<h3>⚔️ Đội hình người chơi</h3><div class=party-roster>'+ps.map(tile).join('')+'</div>';
+ if(PARTY.host){html+='<div class=row><span><b>🎮 Chế độ</b><br><small>1v1 · 2v2 · Tự do 2–6 người</small></span><select id=pmode onchange="PARTY.mode=this.value;partyLobbyDraw()"><option value=duel>⚔️ 1v1</option><option value=teams>🛡️ 2v2</option><option value=ffa>🔥 Tự do (2–6)</option></select></div>';
+ html+='<div class=row><span><b>📚 Môn học</b></span><select id=psub onchange="PARTY.subject=this.value===\'all\'?\'all\':Number(this.value);partyLobbyDraw()"><option value=all>🎲 Tất cả môn</option>'+SJ.map((s,i)=>'<option value="'+i+'">'+pEsc(s[1]+' '+s[0])+'</option>').join('')+'</select></div><p class=mu>Đổi avatar/skin tại menu nhân vật.</p><button class=b onclick=partyLaunch()>🚀 Bắt đầu</button>'}
+ else html+='<p class=mu>Đang chờ chủ phòng bắt đầu…</p>';
+ html+='</div>'+skillPanel();app.innerHTML=html;const ms=document.querySelector('#pmode'),ss=document.querySelector('#psub');if(ms)ms.value=mode;if(ss)ss.value=String(subject);
+};
+const _questionLook=partyQuestion;
+partyQuestion=function(){if(!PARTY||PARTY.state!=='play')return;_questionLook();try{const c=app.querySelector('.c');if(!c)return;c.classList.add('arena-question');const minis=partyMembers().map(p=>'<span>'+pEsc(p.presence.partyAvatar||p.presence.partyAv||'🧙')+' '+pEsc(p.presence.partyNick||'Người chơi')+' · '+(Number(p.presence.partyI)||0)+'/10</span>').join('');const row=c.querySelector('.row');if(row)row.insertAdjacentHTML('afterend','<div class=arena-mini>'+minis+'</div>')}catch(e){}};
+
 })();
