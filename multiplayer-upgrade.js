@@ -396,3 +396,75 @@ partyLaunch=async function(){
  const ps=partyMembers();if(ps.length<2||!ps.every(p=>p.presence.partyReady===1)){partyLobbyDraw();return}
  return _partyLaunchReady();
 };
+
+
+/* ===== ARENA FINISHER: synced 3-2-1 countdown, dash-in and lobby mode fix ===== */
+(function(){
+'use strict';
+if(typeof PARTY==='undefined'||typeof partyStart!=='function'||typeof partyQuestion!=='function')return;
+const arenaFx=document.createElement('style');
+arenaFx.textContent=`
+.arena-countdown{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;overflow:hidden;pointer-events:none;color:#fff;background:radial-gradient(circle at center,#253d70ed,#080d1cf7 72%);animation:arenaCurtain .28s ease-out both}
+.arena-countdown:before,.arena-countdown:after{content:'';position:absolute;top:0;bottom:0;width:42%;background:linear-gradient(90deg,#182a4f,#345c87);box-shadow:0 0 35px #0008}
+.arena-countdown:before{left:0;transform:translateX(-105%);animation:dashLeft .62s cubic-bezier(.2,.8,.2,1) both}
+.arena-countdown:after{right:0;transform:translateX(105%);animation:dashRight .62s cubic-bezier(.2,.8,.2,1) both}
+.arena-count-number{position:relative;z-index:2;font-size:clamp(6rem,25vw,12rem);font-weight:1000;line-height:1;text-shadow:0 8px 30px #000b,0 0 35px #9de8ff99;animation:countPop .72s cubic-bezier(.16,1,.3,1) both}
+.arena-count-label{position:absolute;z-index:2;top:calc(50% + 5.5rem);font-size:clamp(.85rem,3vw,1.25rem);font-weight:900;letter-spacing:.22em;text-align:center}
+.arena-countdown.go .arena-count-number{color:#ffe08a;text-shadow:0 0 35px #ffcf65}
+.arena-countdown.go{animation:arenaOut .42s ease-in both}
+.arena-dash-in{animation:arenaDashIn .58s cubic-bezier(.16,1,.3,1) both!important}
+.arena-dash-in .q{animation:arenaQuestionPop .55s .12s cubic-bezier(.16,1,.3,1) both}
+.arena-round-flash{position:fixed;inset:0;z-index:9998;pointer-events:none;background:linear-gradient(110deg,transparent,#9de8ff55,transparent);animation:roundFlash .55s ease-out both}
+@keyframes arenaCurtain{from{opacity:0}to{opacity:1}}
+@keyframes dashLeft{to{transform:translateX(0)}}
+@keyframes dashRight{to{transform:translateX(0)}}
+@keyframes countPop{0%{opacity:0;transform:scale(2.4) rotate(-8deg);filter:blur(8px)}45%{opacity:1;transform:scale(.88) rotate(2deg);filter:blur(0)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes arenaOut{to{opacity:0;transform:scale(1.08)}}
+@keyframes arenaDashIn{from{opacity:0;transform:translateY(34px) scale(.96);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes arenaQuestionPop{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes roundFlash{from{opacity:0}25%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.arena-countdown,.arena-countdown:before,.arena-countdown:after,.arena-count-number,.arena-dash-in,.arena-dash-in .q,.arena-round-flash{animation:none!important}}
+`;
+document.head.appendChild(arenaFx);
+const previousQuestion=partyQuestion;
+let firstQuestionAfterStart=false;
+partyQuestion=function(){
+ previousQuestion();
+ if(!PARTY||PARTY.state!=='play')return;
+ const first=firstQuestionAfterStart;
+ if(first){
+  firstQuestionAfterStart=false;
+  // Pause the visible question timer while the intro countdown runs.
+  PARTY.qStart=(PARTY.qStart||Date.now())+3000;
+  const overlay=document.createElement('div');
+  overlay.className='arena-countdown';
+  overlay.innerHTML='<div class=arena-count-number>3</div><div class=arena-count-label>CHUẨN BỊ XUẤT PHÁT</div>';
+  document.body.appendChild(overlay);
+  const number=overlay.querySelector('.arena-count-number');
+  const label=overlay.querySelector('.arena-count-label');
+  let n=3;
+  const step=()=>{
+   if(!overlay.isConnected)return;
+   n--;
+   if(n>0){number.textContent=String(n);label.textContent=n===2?'VÀO VỊ TRÍ':'SẴN SÀNG';number.style.animation='none';void number.offsetWidth;number.style.animation='countPop .72s cubic-bezier(.16,1,.3,1) both';}
+   else{number.textContent='GO!';label.textContent='CHIẾN ĐẤU!';overlay.classList.add('go');setTimeout(()=>overlay.remove(),430);const c=app.querySelector('.c');if(c)c.classList.add('arena-dash-in');const flash=document.createElement('div');flash.className='arena-round-flash';document.body.appendChild(flash);setTimeout(()=>flash.remove(),600)}
+  };
+  setTimeout(step,1000);setTimeout(step,2000);setTimeout(step,3000);
+ }
+};
+const previousStart=partyStart;
+partyStart=function(seed,mode,subject){
+ if(!PARTY||PARTY.state!=='lobby')return previousStart(seed,mode,subject);
+ firstQuestionAfterStart=true;
+ return previousStart(seed,mode,subject);
+};
+// The ready lobby must preserve the modes understood by the match engine.
+const oldLobby=partyLobbyDraw;
+partyLobbyDraw=function(){
+ oldLobby();
+ const sel=document.getElementById('pmode');
+ if(!sel||!PARTY||PARTY.state!=='lobby')return;
+ sel.innerHTML='<option value=duel>⚔️ 1v1</option><option value=teams>🛡️ 2v2</option><option value=ffa>🔥 Tự do (2–6)</option>';
+ sel.value=['duel','teams','ffa'].includes(PARTY.mode)?PARTY.mode:'duel';
+};
+})();
