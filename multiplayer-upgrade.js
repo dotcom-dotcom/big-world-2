@@ -35,7 +35,7 @@ partyEnter=async function(code,host){
   PARTY.un=un;PARTY.unP=unP;
   await room.presence({party:1,partyHost:host?1:0,partyNick:String(S.nm||'Người chơi').slice(0,16),partyAv:S.av||'🧙',partyScore:0,partyI:0,partyDone:0,partyCls:classId()});
   if(PARTY)partyLobbyDraw();
- }catch(e){try{if(un)un();if(unP)unP();if(room)await room.leave()}catch(_){}PARTY=null;app.innerHTML=H()+'<div class=c><h2>Không vào được phòng</h2><p>Mã phòng không hợp lệ, phòng đã đủ 6 người hoặc máy chủ đang bận.</p><button onclick="partyMenu()">Quay lại</button></div>'}
+ }catch(e){try{if(un)un();if(unP)unP();if(room)await room.leave()}catch(_){}PARTY=null;app.innerHTML=H()+'<div class=c><h2>Không vào được phòng</h2><p>'+pEsc((e&&e.message)||'Không rõ nguyên nhân. Kiểm tra kết nối rồi thử lại.')+'</p><button onclick="partyMenu()">Quay lại</button></div>'}
 };
 partyLobbyDraw=function(){
  if(!PARTY||PARTY.state!=='lobby')return;
@@ -844,4 +844,22 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  const start=partyStart;partyStart=function(seed,m,s,cfg){if(!PARTY)return;PARTY.gameMode=cfg&&cfg.gameMode||PARTY.gameMode||'quiz';PARTY.settings={count:+(cfg&&cfg.count)||10,seconds:+(cfg&&cfg.seconds)||20};PARTY.claim=null;PARTY.answered=false;partyMembers().forEach(p=>{p.presence.partyHp=100});start(seed,m,s,PARTY.settings)};
  const question=partyQuestion;partyQuestion=function(){if(!PARTY)return;PARTY.claim=null;PARTY.answered=false;question();if(PARTY.gameMode==='combat'){const p=document.querySelector('#pprogress');if(p)p.textContent='❤️ '+partyMembers().map(x=>(x.presence.partyNick||'Người chơi')+' '+(x.presence.partyHp??100)+' HP').join(' · ')}};
  const answer=partyAnswer;partyAnswer=function(v){if(!PARTY||PARTY.gameMode!=='combat')return answer(v);if(PARTY.answered||PARTY.claim)return;clearInterval(PARTY.timer);const q=PARTY.qs[PARTY.i],k=kd(q),ok=v!==null&&(k==='c'?v===q[4]:fz(v,q[4])>=1);PARTY.answered=true;if(ok){const me=partyMembers().find(p=>p.isMe||p.by===ON.uid);if(me)PARTY.room.emit('party',{type:'claim',turn:PARTY.i,attacker:me.peer})}const qel=document.querySelector('.q');if(qel)qel.insertAdjacentHTML('afterend',ok?'<p>Đúng! Đang xác nhận quyền tấn công…</p>':'<p>Chưa đúng, chờ người khác…</p>');document.querySelectorAll('.o,#panswer').forEach(b=>b.disabled=true)};
+})();
+
+/* Visual polish: layered fantasy-world backdrop without reducing card readability. */
+(function(){
+ if(document.getElementById('world-backdrop-polish'))return;
+ const st=document.createElement('style');st.id='world-backdrop-polish';
+ st.textContent=`
+ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 12% 8%,rgba(86,125,205,.16),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(40,160,133,.13),transparent 34%),radial-gradient(ellipse at 52% 100%,rgba(190,145,65,.12),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.20),transparent 55%);background-attachment:fixed}
+ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.24;background-image:radial-gradient(circle at 1px 1px,rgba(95,113,157,.28) 1px,transparent 1.6px);background-size:28px 28px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+ .c{box-shadow:0 8px 26px rgba(36,52,91,.055);backdrop-filter:blur(5px)}
+ .top{position:relative}
+ button,.o{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+ button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px rgba(31,65,110,.10)}
+ @media(prefers-reduced-motion:reduce){button,.o{transition:none}}
+ @media(prefers-color-scheme:dark){body{background-image:radial-gradient(ellipse at 12% 8%,rgba(74,112,210,.20),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(30,140,118,.16),transparent 34%),radial-gradient(ellipse at 52% 100%,rgba(175,126,47,.10),transparent 42%)}body:before{opacity:.12}}
+ :root[data-theme=dark] body{background-image:radial-gradient(ellipse at 12% 8%,rgba(74,112,210,.20),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(30,140,118,.16),transparent 34%),radial-gradient(ellipse at 52% 100%,rgba(175,126,47,.10),transparent 42%)}
+ `;
+ document.head.appendChild(st);
 })();
