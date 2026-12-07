@@ -26,8 +26,9 @@ Sau đó truy cập http://localhost:3000.
 ## Dữ liệu và lưu bảng xếp hạng
 
 - Hồ sơ nhân vật được lưu trong trình duyệt của từng người. Dùng chức năng xuất dữ liệu trong game để sao lưu; xóa dữ liệu trình duyệt có thể làm mất hồ sơ.
-- Bảng xếp hạng online được lưu trong `data.json` cạnh máy chủ.
-- Nếu triển khai trên nền tảng có ổ đĩa tạm thời, hãy gắn Persistent Disk và đặt `DATA_FILE=/data/data.json` để giữ bảng xếp hạng sau khi khởi động lại.
+- Bảng xếp hạng online được đồng bộ với Supabase qua REST API. Cần cấu hình `SUPABASE_URL` và `SUPABASE_KEY` (hoặc `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_ANON_KEY`) trong biến môi trường của dịch vụ.
+- Máy chủ vẫn dùng `data.json` làm bản lưu dự phòng cục bộ khi cần. Trên Render, nếu muốn giữ bản dự phòng qua các lần khởi động lại, hãy gắn Persistent Disk và đặt `DATA_FILE=/data/data.json`.
+- Kiểm tra trạng thái máy chủ tại `/api/ping`; xem trạng thái Supabase, số người chơi đã tải và lỗi kết nối (nếu có) tại `/api/status`. Endpoint này không trả về khóa bí mật.
 
 ## Lưu ý
 
