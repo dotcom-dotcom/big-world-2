@@ -572,3 +572,176 @@ style.textContent=
 document.head.appendChild(style);
 console.info('[Question Pack] Added '+EXTRA.length+' questions; total '+Q.length);
 })();
+
+/* ===== EXPANSION PACK III: curated question bank ===== */
+(function(){
+if(typeof Q==='undefined'||!Array.isArray(Q)||window.__questionPackV3)return;
+window.__questionPackV3=true;
+const X=[
+/* MATHEMATICS */
+[0,1,"Giá trị của 7×8−12 là:",null,["44"],"56−12=44."],
+[0,1,"Phân số nào bằng 0,5?",["1/4","1/2","2/3","3/4"],1,"0,5=1/2."],
+[0,1,"Số đối của −13 là:",null,["13"],"Số đối của −13 là 13."],
+[0,1,"Chu vi hình vuông cạnh 6 cm là:",null,["24"],"P=4×6=24 cm."],
+[0,1,"Số nào chia hết cho cả 2 và 5?",["25","30","42","63"],1,"Số chia hết cho cả 2 và 5 tận cùng bằng 0."],
+[0,2,"Giải phương trình 3x−7=11:",null,["6"],"3x=18 nên x=6."],
+[0,2,"Giá trị của (−3)²+2³ là:",null,["17"],"9+8=17."],
+[0,2,"Một món hàng giá 200.000 đồng giảm 15%. Giá sau giảm là:",null,["170000","170.000"],"200.000×0,85=170.000 đồng."],
+[0,2,"Diện tích tam giác có đáy 10 cm, chiều cao 6 cm là:",null,["30"],"S=10×6/2=30 cm²."],
+[0,2,"BCNN nhỏ nhất khác 0 của 6 và 8 là:",null,["24"],"Bội chung nhỏ nhất của 6 và 8 là 24."],
+[0,2,"Nếu f(x)=2x²−1 thì f(−2) bằng:",null,["7"],"2×4−1=7."],
+[0,2,"Một lớp có 12 nam và 18 nữ. Tỉ lệ nam so với cả lớp là:",["2/5","3/5","2/3","1/2"],0,"12/(12+18)=12/30=2/5."],
+[0,3,"Nghiệm của x²−5x+6=0 là:",["x=2 hoặc x=3","x=−2 hoặc x=−3","x=1 hoặc x=6","x=0 hoặc x=5"],0,"(x−2)(x−3)=0."],
+[0,3,"Rút gọn (x²−4)/(x−2), với x≠2:",["x−2","x+2","x²+2","2x"],1,"x²−4=(x−2)(x+2), rút gọn còn x+2."],
+[0,3,"Một cấp số cộng có u₁=4, công sai d=3. u₁₀ bằng:",null,["31"],"u₁₀=4+9×3=31."],
+[0,3,"Nếu sin A=3/5 với A là góc nhọn thì cos A bằng:",null,["4/5"],"sin²A+cos²A=1, suy ra cos A=4/5."],
+[0,3,"Giải hệ x+y=9 và x−y=3. Giá trị x là:",null,["6"],"Cộng hai phương trình: 2x=12, x=6."],
+[0,3,"Đạo hàm của hàm số y=3x²−2x+1 là:",["6x−2","3x−2","6x+1","x²−2"],0,"Đạo hàm từng hạng: y'=6x−2."],
+[0,3,"Xác suất gieo xúc xắc cân đối được số chẵn là:",null,["1/2"],"Có 3 kết quả chẵn trong 6 kết quả."],
+[0,3,"Tổng các nghiệm của phương trình x²−7x+10=0 là:",null,["7"],"Theo Viète, tổng nghiệm bằng 7."],
+
+/* PHYSICS */
+[1,1,"Đơn vị SI của lực là:",["Joule","Newton","Watt","Pascal"],1,"Lực có đơn vị SI là newton (N)."],
+[1,1,"Dụng cụ đo khối lượng thường dùng là:",["Cân","Nhiệt kế","Lực kế","Đồng hồ"],0,"Cân dùng để đo khối lượng."],
+[1,1,"Hiện tượng nào là sự bay hơi?",["Nước đóng băng","Áo ướt khô dưới nắng","Hơi nước hóa giọt","Nước đông thành đá"],1,"Nước lỏng chuyển thành hơi là bay hơi."],
+[1,1,"Âm thanh có tần số càng cao thì nghe càng:",["Trầm","Bổng","Nhỏ hơn","Chậm hơn"],1,"Tần số quyết định độ cao của âm."],
+[1,1,"Nam châm hút mạnh các vật làm từ:",["Gỗ","Nhựa","Sắt","Thủy tinh"],2,"Sắt là vật liệu có tính sắt từ."],
+[1,2,"Một người đi 2 km trong 20 phút. Tốc độ trung bình là:",null,["6","6 km/h"],"20 phút=1/3 giờ; v=2÷(1/3)=6 km/h."],
+[1,2,"Một vật chịu lực 20 N và có khối lượng 4 kg. Gia tốc là:",null,["5","5 m/s²"],"Theo F=ma, a=20/4=5 m/s²."],
+[1,2,"Hiệu điện thế 9 V đặt vào điện trở 3 Ω. Dòng điện là:",null,["3","3 A"],"I=U/R=9/3=3 A."],
+[1,2,"Nhiệt lượng cần để làm nóng 1 kg nước thêm 1°C (c=4200 J/kg°C) là:",null,["4200","4200 J"],"Q=mcΔt=1×4200×1=4200 J."],
+[1,2,"Một vật có thể tích 0,002 m³, khối lượng 4 kg. Khối lượng riêng là:",null,["2000","2000 kg/m³"],"D=m/V=4/0,002=2000 kg/m³."],
+[1,2,"Ảnh qua gương phẳng có tính chất:",["Ảnh thật, nhỏ hơn vật","Ảnh ảo, lớn bằng vật","Ảnh thật, lớn hơn vật","Luôn bị đảo ngược trên dưới"],1,"Gương phẳng cho ảnh ảo, cùng kích thước vật."],
+[1,3,"Một vật 2 kg tăng tốc từ 3 lên 7 m/s. Độ biến thiên động năng là:",null,["40","40 J"],"ΔW=½m(7²−3²)=1×40=40 J."],
+[1,3,"Hai điện trở 6 Ω và 3 Ω mắc song song. Điện trở tương đương là:",null,["2","2 Ω"],"1/R=1/6+1/3=1/2 nên R=2 Ω."],
+[1,3,"Một sóng có vận tốc 340 m/s và tần số 170 Hz. Bước sóng là:",null,["2","2 m"],"λ=v/f=340/170=2 m."],
+[1,3,"Công của lực 10 N kéo vật đi 5 m cùng hướng lực là:",null,["50","50 J"],"A=Fs=10×5=50 J."],
+[1,3,"Một máy có công suất 100 W hoạt động 60 giây tiêu thụ năng lượng:",null,["6000","6000 J"],"E=Pt=100×60=6000 J."],
+[1,3,"Vật nổi cân bằng trên chất lỏng khi lực đẩy Archimedes:",["Nhỏ hơn trọng lượng","Bằng trọng lượng","Bằng 0","Lớn gấp đôi trọng lượng"],1,"Khi nổi cân bằng, lực đẩy bằng trọng lượng."],
+[1,3,"Một thấu kính hội tụ có tiêu cự 20 cm. Vật đặt cách kính 40 cm cho ảnh cách kính:",null,["40","40 cm"],"1/f=1/d+1/d'; d=40=2f nên d'=40 cm."],
+[1,3,"Điện năng tiêu thụ của thiết bị 500 W chạy 2 giờ là:",null,["1","1 kWh"],"0,5 kW×2 h=1 kWh."],
+[1,3,"Một vật rơi tự do từ độ cao 20 m, bỏ qua cản không khí (g=10). Vận tốc chạm đất xấp xỉ:",null,["20","20 m/s"],"v=√(2gh)=√400=20 m/s."],
+
+/* CHEMISTRY */
+[2,1,"Kí hiệu hóa học của natri là:",["N","Na","Ne","Ni"],1,"Natri có kí hiệu Na."],
+[2,1,"Khí chiếm tỉ lệ lớn nhất trong không khí khô là:",["Oxygen","Carbon dioxide","Nitrogen","Argon"],2,"Nitrogen chiếm khoảng 78% thể tích không khí."],
+[2,1,"Chất nào sau đây là acid?",["HCl","NaOH","NaCl","CaO"],0,"HCl là hydrochloric acid."],
+[2,1,"Kim loại thường ở thể lỏng tại nhiệt độ phòng là:",["Sắt","Thủy ngân","Nhôm","Kẽm"],1,"Thủy ngân (Hg) là kim loại lỏng ở điều kiện thường."],
+[2,1,"Kí hiệu hóa học của bạc là:",["Ag","Au","Pb","Sn"],0,"Bạc có kí hiệu Ag."],
+[2,2,"Nguyên tử trung hòa có 11 proton thì có bao nhiêu electron?",null,["11"],"Nguyên tử trung hòa có số electron bằng số proton."],
+[2,2,"Chất nào là oxide?",["CO₂","NaCl","HCl","NH₃"],0,"CO₂ là oxide của carbon."],
+[2,2,"Dung dịch base làm quỳ tím chuyển sang màu:",["Đỏ","Xanh","Vàng","Không đổi"],1,"Môi trường base làm quỳ tím hóa xanh."],
+[2,2,"Phản ứng giữa acid và base tạo thành muối và:",["Oxygen","Hydrogen","Nước","Carbon"],2,"Phản ứng trung hòa tạo muối và nước."],
+[2,2,"Trong công thức H₂SO₄ có bao nhiêu nguyên tử oxygen?",null,["4"],"Chỉ số 4 cho biết có bốn nguyên tử oxygen."],
+[2,2,"Chất nào là hợp chất hữu cơ?",["CH₄","NaCl","H₂O","CaO"],0,"CH₄ là methane, một hợp chất hữu cơ."],
+[2,3,"Số mol có trong 18 g nước (M=18 g/mol) là:",null,["1","1 mol"],"n=m/M=18/18=1 mol."],
+[2,3,"Cân bằng N₂+H₂→NH₃. Hệ số của H₂ là:",null,["3"],"N₂+3H₂→2NH₃."],
+[2,3,"Ở đktc theo quy ước 22,4 L/mol, 0,5 mol khí có thể tích:",null,["11,2","11.2"],"V=0,5×22,4=11,2 L."],
+[2,3,"Trong 100 g dung dịch có 10 g muối. Nồng độ phần trăm là:",null,["10%","10"],"C%=10/100×100%=10%."],
+[2,3,"Số oxi hóa của oxygen trong hầu hết hợp chất là:",null,["-2","−2"],"Oxygen thường có số oxi hóa −2."],
+[2,3,"Một nguyên tử có 17 proton là nguyên tố:",["Cl","K","Ca","S"],0,"Số hiệu nguyên tử 17 là chlorine (Cl)."],
+[2,3,"Khối lượng mol của CaCO₃ (Ca=40,C=12,O=16) là:",null,["100","100 g/mol"],"40+12+3×16=100 g/mol."],
+[2,3,"Phản ứng tỏa nhiệt là phản ứng:",["Hấp thụ nhiệt từ môi trường","Giải phóng nhiệt ra môi trường","Không trao đổi năng lượng","Chỉ xảy ra khi có ánh sáng"],1,"Phản ứng tỏa nhiệt giải phóng nhiệt."],
+[2,3,"Dung dịch có [H⁺]=10⁻³ mol/L có pH bằng:",null,["3"],"pH=−log[H⁺]=3."],
+
+/* BIOLOGY */
+[3,1,"Bào quan được xem là nhà máy năng lượng của tế bào là:",["Ribosome","Ti thể","Nhân","Không bào"],1,"Ti thể là nơi diễn ra phần lớn hô hấp tế bào."],
+[3,1,"Cơ quan hấp thụ nước và muối khoáng chủ yếu của cây là:",["Lá","Hoa","Rễ","Quả"],2,"Lông hút ở rễ hấp thụ nước và ion khoáng."],
+[3,1,"Động vật có xương sống thuộc nhóm nào?",["Cá","Giun đất","Ốc sên","Sứa"],0,"Cá là động vật có xương sống."],
+[3,1,"Vitamin nào cơ thể có thể tổng hợp ở da khi tiếp xúc ánh nắng?",["Vitamin A","Vitamin B12","Vitamin C","Vitamin D"],3,"Da tổng hợp vitamin D dưới tác động tia UVB."],
+[3,1,"Đơn vị cấu tạo và chức năng cơ bản của cơ thể sống là:",["Mô","Tế bào","Cơ quan","Hệ cơ quan"],1,"Tế bào là đơn vị cơ bản của sự sống."],
+[3,2,"Quá trình phân giải glucose để giải phóng năng lượng trong tế bào là:",["Hô hấp tế bào","Quang hợp","Thoát hơi nước","Thụ phấn"],0,"Hô hấp tế bào giải phóng năng lượng từ chất hữu cơ."],
+[3,2,"Ở người, nơi hấp thụ phần lớn chất dinh dưỡng là:",["Dạ dày","Ruột non","Ruột già","Thực quản"],1,"Ruột non có diện tích hấp thụ lớn nhờ các lông ruột."],
+[3,2,"Cặp cơ quan bài tiết nước tiểu chính là:",["Phổi","Thận","Tim","Gan"],1,"Thận lọc máu và tạo nước tiểu."],
+[3,2,"Thụ phấn là quá trình chuyển hạt phấn đến:",["Đầu nhụy","Đầu rễ","Lá","Thân"],0,"Hạt phấn được chuyển tới đầu nhụy."],
+[3,2,"Trong chuỗi thức ăn, năng lượng truyền chủ yếu theo chiều:",["Sinh vật tiêu thụ đến sản xuất","Sinh vật sản xuất đến sinh vật tiêu thụ","Phân giải đến mặt trời","Không theo chiều nào"],1,"Năng lượng đi từ sinh vật sản xuất qua các bậc tiêu thụ."],
+[3,2,"Kháng thể được tạo ra chủ yếu bởi:",["Tế bào lympho B biệt hóa","Hồng cầu","Tiểu cầu","Tế bào cơ"],0,"Tương bào phát triển từ lympho B và tiết kháng thể."],
+[3,3,"Một đoạn DNA có 100 cặp base. Tổng số nucleotide là:",null,["200"],"Mỗi cặp base gồm hai nucleotide; 100 cặp có 200 nucleotide."],
+[3,3,"Lai Aa×Aa, xác suất đời con có kiểu gene aa là:",null,["1/4","25%"],"Tỉ lệ kiểu gene 1AA:2Aa:1aa."],
+[3,3,"Ở người, giao tử bình thường chứa bao nhiêu nhiễm sắc thể?",null,["23"],"Giao tử đơn bội có 23 nhiễm sắc thể."],
+[3,3,"Quá trình giảm phân tạo ra tế bào con có bộ NST:",["Giữ nguyên","Tăng gấp đôi","Giảm một nửa","Không có NST"],2,"Giảm phân làm giảm số NST còn một nửa."],
+[3,3,"Trong quang hợp, khí được cây hấp thụ từ môi trường là:",["Oxygen","Carbon dioxide","Nitrogen","Hydrogen"],1,"Cây hấp thụ CO₂ làm nguyên liệu quang hợp."],
+[3,3,"Nếu một quần thể có 40 cá thể trong tổng số 200 cá thể, tần số tương đối là:",null,["20%","0,2"],"40/200=0,2=20%."],
+[3,3,"Enzyme có bản chất chủ yếu là:",["Protein","Lipid","Tinh bột","DNA"],0,"Phần lớn enzyme là protein xúc tác sinh học."],
+[3,3,"Đột biến gene là biến đổi trong:",["Cấu trúc DNA tại một gene","Số lượng cơ quan","Môi trường sống","Tập tính học được"],0,"Đột biến gene là biến đổi trong trình tự nucleotide của gene."],
+[3,3,"Hệ miễn dịch có chức năng chính là:",["Vận chuyển oxygen","Bảo vệ cơ thể khỏi tác nhân gây bệnh","Tiêu hóa thức ăn","Điều hòa thân nhiệt duy nhất"],1,"Hệ miễn dịch nhận diện và chống lại tác nhân gây bệnh."],
+
+/* HISTORY */
+[4,1,"Văn Miếu – Quốc Tử Giám được xây dựng dưới triều đại nào?",["Lý","Trần","Hồ","Nguyễn"],0,"Văn Miếu được xây dựng năm 1070 dưới triều Lý."],
+[4,1,"Ai là người dời đô từ Hoa Lư ra Đại La năm 1010?",["Lý Thái Tổ","Lý Thánh Tông","Trần Thái Tông","Lê Đại Hành"],0,"Lý Công Uẩn, tức Lý Thái Tổ, ban Chiếu dời đô."],
+[4,1,"Tên gọi Thăng Long gắn với sự kiện dời đô năm:",["938","1010","1225","1428"],1,"Năm 1010, Đại La được đổi tên thành Thăng Long."],
+[4,1,"Hai Bà Trưng khởi nghĩa chống ách đô hộ của:",["Nhà Hán","Nhà Đường","Nhà Minh","Nhà Tống"],0,"Khởi nghĩa năm 40 chống chính quyền Đông Hán."],
+[4,1,"Ai là người lập ra triều Nguyễn năm 1802?",["Gia Long","Minh Mạng","Tự Đức","Thiệu Trị"],0,"Nguyễn Ánh lên ngôi, lấy niên hiệu Gia Long năm 1802."],
+[4,2,"Chiến thắng Rạch Gầm – Xoài Mút diễn ra năm nào?",null,["1785"],"Quân Tây Sơn đánh tan quân Xiêm năm 1785."],
+[4,2,"Hội nghị Diên Hồng được tổ chức dưới triều đại nào?",["Nhà Trần","Nhà Lý","Nhà Lê sơ","Nhà Nguyễn"],0,"Hội nghị Diên Hồng diễn ra dưới triều Trần."],
+[4,2,"Ai là tác giả Bình Ngô đại cáo?",["Nguyễn Trãi","Lê Lợi","Nguyễn Du","Phan Huy Chú"],0,"Nguyễn Trãi soạn Bình Ngô đại cáo năm 1428."],
+[4,2,"Phong trào Đông Du gắn với nhà yêu nước nào?",["Phan Bội Châu","Phan Châu Trinh","Nguyễn Thái Học","Huỳnh Thúc Kháng"],0,"Phan Bội Châu khởi xướng phong trào Đông Du."],
+[4,2,"Cách mạng tháng Tám thành công vào năm:",null,["1945"],"Tổng khởi nghĩa tháng Tám diễn ra năm 1945."],
+[4,3,"Nhà nước Văn Lang gắn với các vua:",["Hùng Vương","An Dương Vương","Ngô Vương","Đinh Tiên Hoàng"],0,"Các vua Hùng đứng đầu nhà nước Văn Lang."],
+[4,3,"Bộ luật Hồng Đức được ban hành dưới triều vua:",["Lê Thánh Tông","Lê Thái Tổ","Trần Nhân Tông","Gia Long"],0,"Bộ luật Hồng Đức hoàn thiện dưới thời Lê Thánh Tông."],
+[4,3,"Hiệp định Paris về chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam được kí năm:",null,["1973"],"Hiệp định Paris được kí ngày 27/1/1973."],
+[4,3,"Ai lãnh đạo cuộc khởi nghĩa Yên Thế?",["Hoàng Hoa Thám","Nguyễn Trung Trực","Phan Đình Phùng","Cao Thắng"],0,"Hoàng Hoa Thám là thủ lĩnh tiêu biểu của khởi nghĩa Yên Thế."],
+[4,3,"Triều đại nào đặt quốc hiệu Đại Cồ Việt?",["Đinh","Lý","Trần","Hậu Lê"],0,"Đinh Bộ Lĩnh đặt quốc hiệu Đại Cồ Việt năm 968."],
+[4,3,"Chiến thắng Bạch Đằng năm 1288 gắn với vị tướng:",["Trần Hưng Đạo","Ngô Quyền","Lê Hoàn","Lý Thường Kiệt"],0,"Trần Quốc Tuấn chỉ huy chiến thắng Bạch Đằng năm 1288."],
+[4,3,"Cuộc khởi nghĩa nào do Nguyễn Huệ lãnh đạo?",["Tây Sơn","Lam Sơn","Yên Thế","Bãi Sậy"],0,"Nguyễn Huệ là lãnh tụ phong trào Tây Sơn."],
+[4,3,"Nhà nước Việt Nam Dân chủ Cộng hòa ra đời năm:",null,["1945"],"Nhà nước được tuyên bố thành lập ngày 2/9/1945."],
+[4,3,"Chiến dịch Hồ Chí Minh kết thúc thắng lợi năm:",null,["1975"],"Chiến dịch kết thúc ngày 30/4/1975."],
+[4,3,"Ai là người khởi xướng phong trào Duy Tân đầu thế kỉ XX?",["Phan Châu Trinh","Phan Bội Châu","Trương Định","Nguyễn Ái Quốc"],0,"Phan Châu Trinh chủ trương cải cách, duy tân đất nước."],
+
+/* LITERATURE */
+[5,1,"Tác giả Truyện Kiều là:",["Nguyễn Du","Nguyễn Trãi","Hồ Xuân Hương","Nguyễn Đình Chiểu"],0,"Truyện Kiều là kiệt tác của Nguyễn Du."],
+[5,1,"Thể thơ lục bát gồm các dòng có số tiếng lần lượt là:",["6 và 8","7 và 7","5 và 7","8 và 8"],0,"Một cặp lục bát gồm dòng 6 tiếng và dòng 8 tiếng."],
+[5,1,"Tác phẩm “Dế Mèn phiêu lưu ký” của:",["Tô Hoài","Nam Cao","Kim Lân","Nguyễn Nhật Ánh"],0,"Tô Hoài sáng tác Dế Mèn phiêu lưu ký."],
+[5,1,"Từ đồng nghĩa là những từ có nghĩa:",["Giống hoặc gần giống nhau","Trái ngược nhau","Không liên quan","Luôn giống âm"],0,"Từ đồng nghĩa có nghĩa giống hoặc gần giống."],
+[5,1,"Nhân vật bé Thu xuất hiện trong tác phẩm:",["Chiếc lược ngà","Làng","Lặng lẽ Sa Pa","Bến quê"],0,"Bé Thu là nhân vật trong truyện ngắn Chiếc lược ngà của Nguyễn Quang Sáng."],
+[5,2,"Tác giả bài thơ “Sang thu” là:",["Hữu Thỉnh","Thanh Hải","Viễn Phương","Chính Hữu"],0,"Sang thu là bài thơ của Hữu Thỉnh."],
+[5,2,"“Làng” là truyện ngắn của nhà văn:",["Kim Lân","Nam Cao","Tô Hoài","Nguyễn Tuân"],0,"Kim Lân viết truyện ngắn Làng."],
+[5,2,"Tác phẩm “Bếp lửa” do ai sáng tác?",["Bằng Việt","Xuân Quỳnh","Tố Hữu","Huy Cận"],0,"Bằng Việt sáng tác bài thơ Bếp lửa."],
+[5,2,"Trong văn tự sự, yếu tố quan trọng để phát triển câu chuyện là:",["Sự việc và nhân vật","Chỉ màu sắc","Chỉ số liệu","Chỉ âm thanh"],0,"Tự sự tập trung kể chuỗi sự việc gắn với nhân vật."],
+[5,2,"Từ trái nghĩa với “lạc quan” là:",["Bi quan","Vui vẻ","Hy vọng","Tin tưởng"],0,"Bi quan là trạng thái đối lập với lạc quan."],
+[5,3,"Tác phẩm “Người lái đò Sông Đà” của:",["Nguyễn Tuân","Nguyễn Du","Nam Cao","Tô Hoài"],0,"Đây là tùy bút của Nguyễn Tuân."],
+[5,3,"Bài thơ “Đất Nước” trong trường ca Mặt đường khát vọng của:",["Nguyễn Khoa Điềm","Tố Hữu","Chế Lan Viên","Huy Cận"],0,"Đoạn trích Đất Nước thuộc trường ca của Nguyễn Khoa Điềm."],
+[5,3,"Nhân vật ông Hai trong truyện ngắn Làng có tình cảm nổi bật là:",["Tình yêu làng gắn với tình yêu nước","Ham danh vọng","Thờ ơ với quê hương","Sợ lao động"],0,"Ông Hai yêu làng và đặt tình yêu nước lên trên tình cảm riêng."],
+[5,3,"“Vội vàng” là bài thơ tiêu biểu của:",["Xuân Diệu","Hàn Mặc Tử","Nguyễn Bính","Tế Hanh"],0,"Vội vàng thể hiện cái tôi yêu đời của Xuân Diệu."],
+[5,3,"Biện pháp nói quá chủ yếu nhằm:",["Nhấn mạnh, gây ấn tượng","Miêu tả chính xác tuyệt đối","Liệt kê sự vật","Tạo câu hỏi"],0,"Nói quá phóng đại mức độ để nhấn mạnh biểu cảm."],
+[5,3,"Tác giả “Tuyên ngôn Độc lập” năm 1945 là:",["Hồ Chí Minh","Phạm Văn Đồng","Võ Nguyên Giáp","Nguyễn Ái Quốc"],0,"Chủ tịch Hồ Chí Minh soạn thảo Tuyên ngôn Độc lập."],
+[5,3,"Tác phẩm “Chiếc thuyền ngoài xa” của:",["Nguyễn Minh Châu","Nguyễn Tuân","Kim Lân","Nguyễn Huy Thiệp"],0,"Nguyễn Minh Châu viết truyện ngắn Chiếc thuyền ngoài xa."],
+[5,3,"Trong thơ, vần chân là vần được gieo ở:",["Cuối dòng thơ","Đầu dòng thơ","Giữa câu văn","Tên tác phẩm"],0,"Vần chân nằm ở cuối dòng thơ."],
+[5,3,"“Tràng giang” là bài thơ của:",["Huy Cận","Xuân Diệu","Tố Hữu","Chính Hữu"],0,"Tràng giang là bài thơ nổi tiếng của Huy Cận."],
+[5,3,"Tác giả truyện ngắn “Hai đứa trẻ” là:",["Thạch Lam","Nam Cao","Ngô Tất Tố","Vũ Trọng Phụng"],0,"Hai đứa trẻ là truyện ngắn của Thạch Lam."],
+
+/* INFORMATICS */
+[6,1,"CPU thường được gọi là:",["Bộ xử lí trung tâm","Bộ nhớ ngoài","Thiết bị nhập","Card âm thanh"],0,"CPU thực hiện lệnh và xử lí dữ liệu."],
+[6,1,"Thiết bị nào dùng để xuất âm thanh?",["Loa","Chuột","Bàn phím","Máy quét"],0,"Loa là thiết bị đầu ra âm thanh."],
+[6,1,"Đuôi tệp .jpg thường biểu thị loại tệp:",["Hình ảnh","Âm thanh","Văn bản thuần","Chương trình chạy"],0,"JPG là định dạng ảnh raster."],
+[6,1,"Hành động nào giúp bảo vệ tài khoản trực tuyến?",["Bật xác thực hai yếu tố","Dùng chung mật khẩu","Gửi mã OTP cho người lạ","Tắt cập nhật bảo mật"],0,"Xác thực hai yếu tố tăng lớp bảo vệ tài khoản."],
+[6,1,"RAM là loại bộ nhớ:",["Tạm thời","Chỉ đọc cố định","Quang học","Ngoài mạng"],0,"RAM lưu dữ liệu tạm thời khi máy đang hoạt động."],
+[6,2,"Trong Python, kiểu dữ liệu của [1,2,3] là:",["list","tuple","str","dict"],0,"Dấu ngoặc vuông tạo list trong Python."],
+[6,2,"Trong HTML, thẻ tạo liên kết thường là:",["<a>","<p>","<h1>","<img>"],0,"Thẻ a tạo hyperlink, thường dùng thuộc tính href."],
+[6,2,"Trong CSS, thuộc tính đổi màu chữ là:",["color","font-size","padding","display"],0,"color đặt màu văn bản."],
+[6,2,"Địa chỉ URL thường xác định:",["Vị trí tài nguyên trên mạng","Dung lượng RAM","Tốc độ CPU","Mật khẩu thiết bị"],0,"URL là địa chỉ định vị tài nguyên."],
+[6,2,"Sao lưu dữ liệu giúp:",["Khôi phục khi mất hoặc hỏng dữ liệu","Tăng kích thước màn hình","Tăng tốc độ gõ","Tắt tường lửa"],0,"Backup tạo bản dự phòng để phục hồi dữ liệu."],
+[6,2,"Trong mạng, HTTPS bổ sung cho HTTP cơ chế:",["Mã hóa kết nối bằng TLS","Tăng độ phân giải","Nén ảnh tự động","Tắt xác thực"],0,"HTTPS bảo vệ dữ liệu truyền bằng TLS."],
+[6,3,"Trong Python, biểu thức 2**5 cho kết quả:",null,["32"],"** là toán tử lũy thừa; 2⁵=32."],
+[6,3,"Trong Python, range(1,5) tạo dãy số nào?",["1,2,3,4","1,2,3,4,5","0,1,2,3,4","2,3,4,5"],0,"Điểm kết thúc 5 không được bao gồm."],
+[6,3,"Thuật toán tìm kiếm nhị phân yêu cầu dữ liệu đầu vào phải:",["Được sắp xếp","Toàn số âm","Không có phần tử","Là chuỗi rỗng"],0,"Binary search dựa trên thứ tự đã sắp xếp."],
+[6,3,"Trong cơ sở dữ liệu quan hệ, khóa chính dùng để:",["Định danh duy nhất mỗi bản ghi","Trang trí bảng","Mã hóa màn hình","Sắp xếp màu"],0,"Primary key phân biệt duy nhất từng hàng."],
+[6,3,"Độ phức tạp thời gian của tìm kiếm tuyến tính trong trường hợp xấu nhất là:",["O(n)","O(1)","O(log n)","O(n²)"],0,"Có thể phải kiểm tra toàn bộ n phần tử."],
+[6,3,"Trong Python, bool(0) trả về:",["False","True","None","0"],0,"Giá trị số 0 được xem là falsy."],
+[6,3,"Một byte bằng bao nhiêu bit?",null,["8"],"1 byte = 8 bit."],
+[6,3,"Mã hóa UTF-8 dùng để biểu diễn:",["Kí tự Unicode","Chỉ số nguyên âm","Chỉ hình ảnh","Tín hiệu analog"],0,"UTF-8 là cách mã hóa các kí tự Unicode."],
+[6,3,"Trong Git, lệnh tạo một bản ghi thay đổi là:",["git commit","git clone","git status","git pull"],0,"git commit lưu snapshot thay đổi vào lịch sử repository."]
+];
+Q.push(...X);
+const style=document.createElement('style');
+style.textContent=
+'.c{background-image:linear-gradient(135deg,rgba(255,255,255,.035),transparent 55%)}'+
+'.q{font-size:clamp(1.02rem,2.2vw,1.2rem);letter-spacing:.005em}'+
+'.o{min-height:46px;text-align:left;padding:11px 14px;border-radius:12px}'+
+'.c .row{align-items:center;gap:10px}'+
+'.question-progress{height:5px;border-radius:8px;background:rgba(130,150,180,.16);overflow:hidden}'+
+'.question-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--gd));border-radius:inherit}'+
+'@media(prefers-reduced-motion:no-preference){.c{animation:cardArrive .28s ease-out both}@keyframes cardArrive{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:none}}}';
+document.head.appendChild(style);
+console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length);
+})();
