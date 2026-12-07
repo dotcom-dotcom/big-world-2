@@ -1,0 +1,135 @@
+/* Multiplayer update v2: subject queues, existing classes, 1v1/2v2/FFA and class skills. */
+(function(){
+'use strict';
+if(typeof PARTY==='undefined'||typeof CL==='undefined'||typeof SJ==='undefined')return;
+const classId=()=>Math.max(0,Math.min(CL.length-1,Number(S.cls)||0));
+const className=()=>CL[classId()][0];
+const ensureSkillData=()=>{S.csm=S.csm||{};S.csk=S.csk||{};};
+const skillDefs=c=>[
+ {name:'Bản lĩnh '+CL[c][0],desc:'Cộng 2 điểm mỗi câu trả lời đúng trong phòng online.',cost:180,need:3},
+ {name:'Tuyệt kỹ '+CL[c][0],desc:'Cộng thêm 4 điểm mỗi câu đúng trong phòng online.',cost:420,need:8}
+];
+const skillLevel=c=>{ensureSkillData();return Math.max(0,Math.min(2,Number(S.csk[c])||0))};
+function skillPanel(){
+ ensureSkillData();const c=classId(),wins=Number(S.csm[c])||0,l=skillLevel(c),d=skillDefs(c);
+ return '<div class="c"><h3>✨ Kỹ năng riêng · '+pEsc(className())+'</h3><p class="mu">Thông thạo class: '+wins+' trận thắng. Kỹ năng áp dụng trong phòng online khi dùng class này.</p>'+
+ d.map((x,i)=>'<div class="row"><span><b>'+x.name+'</b> '+(l>i?'· <span style="color:var(--ac)">Đã mở</span>':'· 🔒')+'<br><small>'+x.desc+'</small><br><small class="mu">'+(l>i?'Đã sở hữu': 'Mở khi thắng '+x.need+' trận bằng class này hoặc mua '+x.cost+' vàng')+'</small></span>'+
+ (l>i?'<b>✔</b>':i>l?'<button disabled> Cần kỹ năng trước </button>':'<button class="b" '+(S.gold>=x.cost?'':'disabled')+' onclick="buyPartySkill()">Mua '+x.cost+' 🪙</button>')+'</div>').join('')+'</div>';
+}
+window.buyPartySkill=function(){
+ ensureSkillData();const c=classId(),l=skillLevel(c),d=skillDefs(c)[l];
+ if(!d||S.gold<d.cost)return;
+ S.gold-=d.cost;S.csk[c]=l+1;save();shop();
+};
+const oldShop=shop;
+shop=function(){oldShop();app.insertAdjacentHTML('beforeend',skillPanel())};
+const oldPartyEnter=partyEnter;
+partyEnter=async function(code,host){
+ let room=null,un=null,unP=null;
+ try{
+  if(PARTY)await partyLeave(true);
+  mmStop(true);room=await ON.room.join('p-'+code);
+  PARTY={code,room,host,mode:'ffa',subject:'all',state:'lobby',qs:[],i:0,score:0,answers:[],done:false,timer:null,un:null,unP:null};
+  un=room.on('party',function(msg){if(!PARTY||msg.isMe)return;const d=msg.data||{};if(d.type==='start'&&PARTY.state==='lobby')partyStart(d.seed,d.mode,d.subject)});
+  unP=room.onPeers(function(){if(!PARTY)return;if(PARTY.state==='lobby')partyLobbyDraw();else if(PARTY.state==='play')partyProgress()});
+  PARTY.un=un;PARTY.unP=unP;
+  await room.presence({party:1,partyHost:host?1:0,partyNick:String(S.nm||'Người chơi').slice(0,16),partyAv:S.av||'🧙',partyScore:0,partyI:0,partyDone:0,partyCls:classId()});
+  if(PARTY)partyLobbyDraw();
+ }catch(e){try{if(un)un();if(unP)unP();if(room)await room.leave()}catch(_){}PARTY=null;app.innerHTML=H()+'<div class=c><h2>Không vào được phòng</h2><p>Mã phòng không hợp lệ, phòng đã đủ 6 người hoặc máy chủ đang bận.</p><button onclick="partyMenu()">Quay lại</button></div>'}
+};
+partyLobbyDraw=function(){
+ if(!PARTY||PARTY.state!=='lobby')return;
+ const ps=partyMembers(),subject=PARTY.subject==null?'all':PARTY.subject,mode=PARTY.mode||'ffa';
+ let html=H()+'<button class=l onclick="partyLeave()">← Rời phòng</button><div class=c><h2>🏠 Phòng '+pEsc(PARTY.code)+'</h2><p>Gửi mã này cho bạn bè:</p><p style="font-size:1.7rem;letter-spacing:4px"><b>'+pEsc(PARTY.code)+'</b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+PARTY.code+'\')">Sao chép</button></p><p><b>'+ps.length+'/6 người chơi</b></p>';
+ ps.forEach(p=>{const ci=Math.max(0,Math.min(CL.length-1,Number(p.presence.partyCls)||0));html+='<div class=row><span>'+pEsc(p.presence.partyAv||'🧙')+' <b>'+pEsc(p.presence.partyNick||'Người chơi')+'</b> · '+pEsc(CL[ci][0])+' '+(p.presence.partyHost?'👑 Chủ phòng':'')+'</span><small>'+((Number(p.presence.partyScore)||0)+' điểm')+'</small></div>'});
+ if(PARTY.host){
+  html+='<div class=row><span><b>🎮 Chế độ</b><br><small>1v1 cần 2 người · 2v2 cần đúng 4 · Tự do 2–6</small></span><select id="pmode" onchange="PARTY.mode=this.value;partyLobbyDraw()"><option value="duel">⚔️ 1v1</option><option value="teams">🛡️ 2v2</option><option value="ffa">🔥 Tự do (2–6)</option></select></div>';
+  html+='<div class=row><span><b>📚 Môn học</b><br><small>Cùng một bộ câu hỏi cho cả phòng</small></span><select id="psub" onchange="PARTY.subject=this.value===\'all\'?\'all\':Number(this.value);partyLobbyDraw()"><option value="all">🎲 Tất cả môn</option>'+SJ.map((s,i)=>'<option value="'+i+'">'+pEsc(s[1]+' '+s[0])+'</option>').join('')+'</select></div>';
+  html+='<p class=mu>Class đang dùng: <b>'+pEsc(className())+'</b>. Muốn đổi class, rời phòng và chọn lại trong mục Nhân vật.</p><button class=b onclick="partyLaunch()">🚀 Bắt đầu</button>';
+ }else html+='<p class=mu>Đang chờ chủ phòng bắt đầu…</p>';
+ html+='</div>'+skillPanel();app.innerHTML=html;
+ const ms=document.querySelector('#pmode'),ss=document.querySelector('#psub');if(ms)ms.value=mode;if(ss)ss.value=String(subject);
+};
+partyLaunch=async function(){
+ if(!PARTY||!PARTY.host||PARTY.state!=='lobby')return;
+ const n=partyMembers().length,m=PARTY.mode||'ffa';
+ if(m==='duel'&&n!==2)return alert('Chế độ 1v1 cần đúng 2 người trong phòng.');
+ if(m==='teams'&&n!==4)return alert('Chế độ 2v2 cần đúng 4 người trong phòng.');
+ if(m==='ffa'&&(n<2||n>6))return alert('Chế độ tự do cần từ 2 đến 6 người.');
+ const seed=Math.floor(Math.random()*2000000000)+1,sub=PARTY.subject==null?'all':PARTY.subject;
+ try{await PARTY.room.emit('party',{type:'start',seed,mode:m,subject:sub});partyStart(seed,m,sub)}
+ catch(e){alert('Không gửi được lệnh bắt đầu. Hãy thử lại.')}
+};
+partyQuestions=function(seed,subject){
+ let x=seed>>>0;function rnd(){x=(x*1664525+1013904223)>>>0;return x/4294967296}
+ let pool=Q.filter(q=>q&&['c','f'].includes(kd(q))&&(subject==='all'||q[0]===Number(subject)));
+ const out=[];while(out.length<10&&pool.length){const j=Math.floor(rnd()*pool.length);out.push(pool[j]);pool.splice(j,1)}
+ return out;
+};
+partyStart=function(seed,mode,subject){
+ if(!PARTY||PARTY.state!=='lobby')return;
+ PARTY.mode=mode||'ffa';PARTY.subject=subject==null?'all':subject;PARTY.qs=partyQuestions(seed,PARTY.subject);
+ if(PARTY.qs.length<10){alert('Môn này chưa đủ 10 câu trắc nghiệm/điền đáp án đã duyệt. Hãy chọn Tất cả môn.');partyLobbyDraw();return}
+ PARTY.i=0;PARTY.score=0;PARTY.answers=[];PARTY.done=false;PARTY.state='play';
+ PARTY.room.presence({partyScore:0,partyI:0,partyDone:0,partyMode:PARTY.mode,partyCls:classId()}).catch(function(){});
+ partyQuestion();
+};
+partyQuestion=function(){
+ if(!PARTY||PARTY.state!=='play')return;
+ const q=PARTY.qs[PARTY.i],kind=kd(q),limit=kind==='f'?25:20,lv=skillLevel(classId()),bonus=lv===2?6:lv===1?2:0;
+ PARTY.qStart=Date.now();PARTY.qLimit=limit;PARTY.skillBonus=bonus;
+ let answerHtml='';
+ if(kind==='c')answerHtml=q[3].map((v,i)=>'<button class=o onclick="partyAnswer('+i+')">'+pEsc(v)+'</button>').join('');
+ else answerHtml='<input id=panswer autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')partyAnswerInputGo()"><button class=b onclick="partyAnswerInputGo()">Trả lời</button>';
+ const labels={duel:'⚔️ 1v1',teams:'🛡️ 2v2',ffa:'🔥 Tự do'};
+ app.innerHTML=H()+'<div class=c><div class=row><b>'+labels[PARTY.mode]+'</b><span>Câu '+(PARTY.i+1)+'/10 · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu>'+pEsc(className())+' · '+(bonus?'✨ Kỹ năng class +'+bonus+' điểm/câu đúng':'Chưa có kỹ năng class')+'</p><p class=mu id=pprogress></p><small>'+pEsc(SJ[q[0]][0])+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
+ const inp=document.querySelector('#panswer');if(inp)inp.focus();clearInterval(PARTY.timer);
+ PARTY.timer=setInterval(function(){if(!PARTY||PARTY.state!=='play')return;const left=limit-(Date.now()-PARTY.qStart)/1000,e=document.querySelector('#ptimer');if(e)e.textContent=Math.max(0,Math.ceil(left));if(left<=0)partyAnswer(null)},200);
+ partyProgress();
+};
+partyAnswer=function(v){
+ if(!PARTY||PARTY.state!=='play')return;
+ clearInterval(PARTY.timer);const q=PARTY.qs[PARTY.i],kind=kd(q),left=Math.max(0,PARTY.qLimit-(Date.now()-PARTY.qStart)/1000);
+ const ok=v!==null&&(kind==='c'?v===q[4]:fz(v,q[4])>=1),points=ok?10+Math.min(10,Math.floor(left/2))+(PARTY.skillBonus||0):0;
+ PARTY.score+=points;PARTY.answers.push({ok,value:v===null?'Hết giờ':kind==='c'?q[3][v]:String(v)});PARTY.i++;
+ PARTY.room.presence({partyScore:PARTY.score,partyI:PARTY.i,partyDone:PARTY.i>=10?1:0}).catch(function(){});
+ if(PARTY.i<10)partyQuestion();else partyFinish();
+};
+function teamOf(p){
+ const ps=partyMembers().slice().sort((a,b)=>String(a.peer).localeCompare(String(b.peer)));
+ return ps.findIndex(x=>x.peer===p.peer)%2;
+}
+partyProgress=function(){
+ if(!PARTY)return;const e=document.querySelector('#pprogress');if(!e)return;
+ const ps=partyMembers();
+ if(PARTY.mode==='teams'){
+  const totals=[0,0];ps.forEach(p=>totals[teamOf(p)]+=Number(p.presence.partyScore)||0);
+  e.textContent='Đội A: '+totals[0]+' điểm · Đội B: '+totals[1]+' điểm · '+ps.map(p=>(p.presence.partyNick||'Người chơi')+' '+(p.presence.partyI||0)+'/10').join(' · ');
+ }else e.textContent=ps.map(p=>(p.presence.partyNick||'Người chơi')+': '+(p.presence.partyScore||0)+' điểm ('+(p.presence.partyI||0)+'/10)').join(' · ');
+};
+partyFinish=function(){
+ if(!PARTY)return;clearInterval(PARTY.timer);PARTY.state='result';PARTY.done=true;
+ PARTY.room.presence({partyScore:PARTY.score,partyI:10,partyDone:1}).catch(function(){});
+ const members=partyMembers().slice().sort((a,b)=>(Number(b.presence.partyScore)||0)-(Number(a.presence.partyScore)||0));
+ const me=members.find(p=>p.isMe||p.by===ON.uid),myTeam=me?teamOf(me):0;
+ const teams=[0,1].map(t=>members.filter(p=>teamOf(p)===t).reduce((n,p)=>n+(Number(p.presence.partyScore)||0),0));
+ let won=false,tied=false,summary='';
+ if(PARTY.mode==='duel'){const other=members.find(p=>!(p.isMe||p.by===ON.uid));const op=Number(other&&other.presence.partyScore)||0;won=PARTY.score>op;tied=PARTY.score===op;summary='Đối thủ: '+op+' điểm.'}
+ else if(PARTY.mode==='teams'){const a=teams[myTeam],b=teams[1-myTeam];won=a>b;tied=a===b;summary='Đội của bạn: '+a+' · Đội đối thủ: '+b+' điểm.'}
+ else {const top=Number(members[0]&&members[0].presence.partyScore)||0;won=PARTY.score===top&&members.filter(p=>(Number(p.presence.partyScore)||0)===top).length===1;tied=!won&&PARTY.score===top;summary='Người có điểm cao nhất: '+top+' điểm.'}
+ ensureSkillData();const c=classId();let unlock='';
+ if(won){S.csm[c]=(Number(S.csm[c])||0)+1;const before=skillLevel(c),wins=Number(S.csm[c])||0,defs=skillDefs(c);let next=before;
+ if(wins>=defs[1].need)next=2;else if(wins>=defs[0].need)next=Math.max(next,1);
+ if(next>before){S.csk[c]=next;unlock='<p class=fb>🔓 Mở khóa: '+defs[next-1].name+'!</p>'}
+ save();
+ }
+ let html=H()+'<div class=c><h2>'+(won?'🏆 Chiến thắng':tied?'🤝 Hòa':'🏁 Hoàn thành trận')+'</h2><p>Điểm của bạn: <b>'+PARTY.score+'</b>. '+summary+'</p><p class=mu>'+pEsc(className())+' · Thông thạo class: '+(S.csm[c]||0)+' trận thắng · Kỹ năng cấp '+skillLevel(c)+'/2</p>'+unlock+'<h3>'+(PARTY.mode==='teams'?'Điểm hai đội':'Bảng điểm phòng')+'</h3>';
+ if(PARTY.mode==='teams')html+='<div class=row><b>Đội A</b><b>'+teams[0]+' điểm</b></div><div class=row><b>Đội B</b><b>'+teams[1]+' điểm</b></div>';
+ members.forEach((p,i)=>{html+='<div class=row><b>'+(i+1)+'. '+pEsc(p.presence.partyAv||'🧙')+' '+pEsc(p.presence.partyNick||'Người chơi')+' · '+pEsc(CL[Math.max(0,Math.min(CL.length-1,Number(p.presence.partyCls)||0))][0])+'</b><span>'+(p.presence.partyScore||0)+' điểm</span></div>'});
+ html+='<button class=b onclick="partyLobbyAgain()">Về phòng</button><button onclick="partyLeave()">Rời phòng</button></div>';app.innerHTML=html;
+};
+const oldLobbyAgain=partyLobbyAgain;
+partyLobbyAgain=function(){if(!PARTY)return;clearInterval(PARTY.timer);PARTY.state='lobby';PARTY.i=0;PARTY.score=0;PARTY.answers=[];PARTY.done=false;PARTY.room.presence({partyScore:0,partyI:0,partyDone:0,partyCls:classId()}).catch(function(){});partyLobbyDraw()};
+const oldHome=home;
+home=function(){oldHome();try{const n=app.querySelector('.top');if(n)n.insertAdjacentHTML('afterend','<div><button class=b onclick="partyMenu()">🌐 Phòng online · '+pEsc(className())+'</button></div>')}catch(e){}};
+})();
