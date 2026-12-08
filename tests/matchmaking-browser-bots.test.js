@@ -80,7 +80,7 @@ async function waitForResult(page) {
   } catch (err) {
     const state = await page.evaluate(() => ({
       matchmaking: ON && ON.st,
-      match: OM && { state: OM.state, i: OM.i, total: OM.qs && OM.qs.length, score: OM.sc, opponent: OM.opp, peers: OM.nr && OM.nr.peers() },
+      match: OM && { state: OM.state, i: OM.i, total: OM.qs && OM.qs.length, score: OM.sc, opponent: OM.opp, nrType: typeof OM.nr, nrKeys: OM.nr && Object.keys(OM.nr), nrPeersType: OM.nr && typeof OM.nr.peers, nrPeers: OM.nr && typeof OM.nr.peers === 'function' ? OM.nr.peers() : null }, room: ON && { peersType: typeof ON.room.peers, keys: Object.keys(ON.room || {}) },
       status: document.querySelector('#mtm') && document.querySelector('#mtm').textContent,
       heading: document.querySelector('.c h2') && document.querySelector('.c h2').textContent,
       body: (document.querySelector('#app') && document.querySelector('#app').innerText || '').slice(0, 1200)
