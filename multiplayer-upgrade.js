@@ -1197,3 +1197,50 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  const observer=new MutationObserver(()=>{const p=panelOpen();if(!p||p.dataset.mobileReady)return;p.dataset.mobileReady='1';const sub=p.querySelector('.ui-sub');if(sub)sub.textContent='Tùy chỉnh giao diện trên điện thoại hoặc máy tính. Cài đặt được lưu riêng trên thiết bị này.';});
  observer.observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ===== DAILY QUESTS + AVATAR UPLOAD + EXTRA GAME JUICE ===== */
+(function(){
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const goals=[{id:'answers',name:'Khởi động trí tuệ',desc:'Trả lời 8 câu hỏi bất kỳ',target:8,icon:'🧠',reward:45},{id:'correct',name:'Bách phát bách trúng',desc:'Trả lời đúng 5 câu hỏi',target:5,icon:'🎯',reward:55},{id:'kills',name:'Thợ săn quái vật',desc:'Hạ gục 2 quái vật',target:2,icon:'⚔️',reward:65}];
+ function daily(){if(!S.daily||S.daily.date!==today())S.daily={date:today(),progress:{answers:0,correct:0,kills:0},claimed:[]};if(!S.daily.progress)S.daily.progress={answers:0,correct:0,kills:0};if(!Array.isArray(S.daily.claimed))S.daily.claimed=[];return S.daily}
+ function progress(k,n){const d=daily();d.progress[k]=Math.min(999,(d.progress[k]||0)+n);save()}
+ window.dailyScr=function(){
+  const d=daily(),done=goals.filter(g=>d.progress[g.id] >= g.target).length;
+  const cards=goals.map(g=>{const n=Math.min(g.target,d.progress[g.id]||0),claimed=d.claimed.includes(g.id),ready=n>=g.target;return '<article class="daily-card '+(ready?'daily-ready':'')+'"><div class="daily-icon">'+g.icon+'</div><div class="daily-info"><b>'+g.name+'</b><small>'+g.desc+'</small><div class="daily-track"><i style="width:'+Math.round(n/g.target*100)+'%"></i></div><small>'+n+'/'+g.target+' · Thưởng '+g.reward+' 🪙</small></div><button '+(!ready||claimed?'disabled':'')+' onclick="claimDaily(\''+g.id+'\')">'+(claimed?'Đã nhận':ready?'Nhận thưởng':'Đang làm')+'</button></article>'}).join('');
+  app.innerHTML=H()+'<button class=l onclick="home()">← Menu</button><section class="daily-hero"><div class="daily-orb">✦</div><small>DAILY QUESTS · '+d.date+'</small><h1>Thử thách hàng ngày</h1><p>Hoàn thành nhiệm vụ, nhận vàng và giữ nhịp chinh phục mỗi ngày.</p><div class="daily-summary"><b>'+done+'/3</b><span>nhiệm vụ hoàn thành</span></div></section><section class="daily-list">'+cards+'</section><p class="mu">Nhiệm vụ làm mới theo ngày trên thiết bị của bạn. Tiến độ được lưu cùng hồ sơ hiện tại.</p>';
+ };
+ window.claimDaily=function(id){const g=goals.find(x=>x.id===id),d=daily();if(!g||d.claimed.includes(id)||(d.progress[id]||0)<g.target)return;d.claimed.push(id);S.gold=(S.gold||0)+g.reward;save();dailyScr()};
+ const oldAns=window.ans;
+ if(typeof oldAns==='function')window.ans=function(v){const active=typeof B!=='undefined'&&B&&B.ph==='q';oldAns(v);if(active&&typeof B!=='undefined'&&B&&B.ph==='f'){progress('answers',1);if(B.good)progress('correct',1)}};
+ // Count each defeated monster once, resetting when a new battle begins.
+ let lastKills=0,lastBattle=null;
+ setInterval(()=>{try{if(typeof B==='undefined'||!B){lastBattle=null;lastKills=0;return}if(B!==lastBattle){lastBattle=B;lastKills=0}const k=B.k||0;if(k>lastKills)progress('kills',k-lastKills);lastKills=k}catch(e){}},500);
+ if(Array.isArray(AV)){['🦁','🐼','🐸','🦈','🦅','🐙','🦖','🦋','🦇','🦝','🐯','🐧','👾','🥷','🧝','🧛','🧚','🧑‍🚀','🧙‍♀️','🦸'].forEach(a=>{if(!AV.includes(a))AV.push(a)})}
+ const oldPick=window.pickLookAvatar;
+ if(typeof oldPick==='function')window.pickLookAvatar=function(i){S.avImg='';oldPick(i)};
+ const oldLook=window.lookScr;
+ if(typeof oldLook==='function')window.lookScr=function(){
+  oldLook();
+  const card=app.querySelector('.c');if(!card)return;
+  const preview=card.querySelector('.look-avatar span');
+  if(preview&&S.avImg)preview.innerHTML='<img src="'+S.avImg+'" alt="Avatar tùy chỉnh">';
+  const area=card.querySelector('.look-preview');
+  if(area&&!card.querySelector('#avatar-device'))area.insertAdjacentHTML('afterend','<div class="avatar-upload"><label for="avatar-device">📷 Tải ảnh đại diện từ thiết bị</label><input id="avatar-device" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small>Ảnh được thu nhỏ và lưu trong hồ sơ trên thiết bị này.</small><button type="button" onclick="clearCustomAvatar()">Dùng lại avatar mặc định</button></div>');
+  const input=card.querySelector('#avatar-device');if(input)input.addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){alert('Chọn ảnh PNG, JPG, WEBP hoặc GIF nhé.');return}if(file.size>8*1024*1024){alert('Ảnh tối đa 8 MB nhé.');return}const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),max=320,scale=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.avImg=c.toDataURL('image/jpeg',.82);save();lookScr()};im.src=reader.result};reader.readAsDataURL(file)});
+ };
+ window.clearCustomAvatar=function(){S.avImg='';save();lookScr()};
+ const sync=()=>{try{const el=document.querySelector('#ws-avatar');if(el){if(S.avImg)el.innerHTML='<img src="'+S.avImg+'" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">';else el.textContent=S.av||'🧙'}}catch(e){}};
+ setInterval(sync,350);
+ const baseHome=window.home;
+ if(typeof baseHome==='function')window.home=function(){baseHome();const hero=app.querySelector('.game-home-hero');if(hero&&!app.querySelector('.daily-home-card'))hero.insertAdjacentHTML('afterend','<button class="daily-home-card" onclick="dailyScr()"><span>🎁</span><span><b>Thử thách hàng ngày</b><small>Hoàn thành nhiệm vụ · Nhận vàng miễn phí</small></span><strong>›</strong></button>')};
+ const css=document.createElement('style');css.id='daily-avatar-polish';css.textContent=`
+ .daily-home-card{width:100%;display:flex;align-items:center;gap:13px;text-align:left;margin:0 0 14px;padding:15px 17px;border:1px solid #f2ca78aa;border-radius:17px;color:#fff;background:linear-gradient(110deg,#68451c,#a36a26 55%,#553b65);box-shadow:0 9px 28px #5b3c242c;cursor:pointer;transition:transform .2s,box-shadow .2s;animation:dailyPulse 4s ease-in-out infinite}
+ .daily-home-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px #5b3c2444}.daily-home-card>span:first-child{font-size:28px}.daily-home-card b,.daily-home-card small{display:block}.daily-home-card small{opacity:.8;font-size:11px;margin-top:3px}.daily-home-card strong{margin-left:auto;font-size:25px}
+ @keyframes dailyPulse{50%{box-shadow:0 10px 34px #d69b4544,0 0 0 3px #e8bb6330}}
+ .daily-hero{position:relative;overflow:hidden;padding:25px;border-radius:22px;color:#fff;background:linear-gradient(125deg,#152640,#3c376c 58%,#8b552f);box-shadow:0 18px 48px #15243e33;margin:10px 0 16px}.daily-hero>small{letter-spacing:2px;color:#f7d99a;font-weight:800}.daily-hero h1{font-size:clamp(27px,5vw,38px);margin:9px 0}.daily-hero p{color:#e3e4f4}.daily-orb{position:absolute;right:28px;top:14px;font-size:74px;color:#ffe3a0;opacity:.7;animation:dailyFloat 4s ease-in-out infinite;text-shadow:0 0 30px #ffcf72}.daily-summary{display:flex;align-items:center;gap:10px}.daily-summary b{font-size:25px}.daily-summary span{opacity:.8;font-size:12px}
+ .daily-list{display:grid;gap:10px}.daily-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:16px;background:var(--pn);box-shadow:0 6px 18px #172f3c0c}.daily-icon{font-size:28px}.daily-info{flex:1;min-width:0}.daily-info b,.daily-info small{display:block}.daily-info small{font-size:11px;opacity:.72;margin-top:4px}.daily-track{height:7px;background:var(--ln);border-radius:20px;overflow:hidden;margin-top:9px}.daily-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#42b9a5,#e8bd65);transition:width .5s}.daily-card button{min-width:83px;padding:9px;border:0;border-radius:10px;background:#b27b32;color:#fff;font-weight:700}.daily-card button:disabled{opacity:.45;filter:grayscale(.5)}.daily-ready{border-color:#d4a64f;box-shadow:0 0 0 1px #d4a64f44,0 8px 24px #d4a64f1b}
+ .avatar-upload{display:grid;gap:8px;margin:12px 0 18px;padding:14px;border:1px dashed var(--gd);border-radius:14px;background:var(--pn)}.avatar-upload label{font-weight:800}.avatar-upload input{max-width:100%}.avatar-upload small{opacity:.7}.avatar-upload button{justify-self:start;padding:7px 10px;border-radius:9px}.look-avatar span img{width:100px;height:100px;object-fit:cover;border-radius:50%}.look-pick{min-height:85px;transition:transform .18s,box-shadow .18s}.look-pick:hover{transform:translateY(-3px);box-shadow:0 8px 20px #142a3c20}
+ @keyframes dailyFloat{50%{transform:translateY(-10px) rotate(12deg)}}@media(max-width:620px){.daily-hero{padding:21px 17px}.daily-card{align-items:flex-start;flex-wrap:wrap}.daily-card button{margin-left:40px}.daily-home-card{padding:13px}.look-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+ @media(prefers-reduced-motion:reduce){.daily-home-card,.daily-orb{animation:none!important}}
+ `;document.head.appendChild(css);
+})();
