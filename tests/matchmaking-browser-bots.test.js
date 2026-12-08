@@ -67,7 +67,7 @@ async function startBot(page) {
         if (OM) OM.__botBusy = false;
         console.error('AUTO ANSWER BOT:', e);
       }
-    }, 120);
+    }, 700);
   });
 }
 
