@@ -350,14 +350,19 @@ mtQ=function(){_mtQMath();if(OM&&OM.state==='play'&&kd(OM.qs[OM.i])==='f')addMat
 const _partyQuestionMath=partyQuestion;
 partyQuestion=function(){_partyQuestionMath();if(PARTY&&PARTY.state==='play'&&kd(PARTY.qs[PARTY.i])==='f')addMathPad('panswer')};
 const _mmStartVisual=mmStart;
-mmStart=function(){
- _mmStartVisual();
+mmStart=async function(){
+ // mmStart renders asynchronously after loading the avatar thumbnail.
+ // Wait for its final app.innerHTML before adding the queue animation,
+ // otherwise the render below immediately deletes the animation node.
+ await _mmStartVisual();
  if(ON.st!=='q')return;
  const c=app.querySelector('.c');if(!c)return;
+ c.querySelectorAll('.queue-arena,.queue-tip').forEach(n=>n.remove());
  const visual=document.createElement('div');visual.className='queue-arena';
  visual.innerHTML='<div><div class=queue-orbit></div><div class=queue-vs><span class=qv>🧙</span><b>VS</b><span class=qv>❔</span></div><div class=queue-search>ĐANG TÌM ĐỐI THỦ<span class=queue-dots></span></div><div class=queue-meter><i></i></div><p style="opacity:.8;margin:10px 0 0">Đấu trường đang dò tìm đối thủ ngang trình</p></div>';
- c.insertBefore(visual,c.querySelector('#mmc'));
- const tip=document.createElement('p');tip.className='mu';tip.textContent='Giữ màn hình mở để không bỏ lỡ trận đấu. Bạn sẽ thấy thông tin đối thủ ngay khi ghép thành công.';c.appendChild(tip);
+ const anchor=c.querySelector('#mmc');
+ if(anchor)anchor.insertAdjacentElement('beforebegin',visual);else c.appendChild(visual);
+ const tip=document.createElement('p');tip.className='mu queue-tip';tip.textContent='Giữ màn hình mở để không bỏ lỡ trận đấu. Bạn sẽ thấy thông tin đối thủ ngay khi ghép thành công.';c.appendChild(tip);
 };
 const _mtTickVisual=mtTick;
 let _queueTickErrorAt=0;
