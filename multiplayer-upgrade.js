@@ -1036,3 +1036,65 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   enter();
  }
 })();
+
+/* ===== HAMBURGER NAV + ACTIVE PROFILE ===== */
+(function(){
+ const nav=document.getElementById('world-sidebar');
+ if(!nav)return;
+ const style=document.createElement('style');
+ style.id='world-hamburger-style';
+ style.textContent=`
+  :root{--nav-w:0px}
+  #world-sidebar{width:min(286px,86vw);inset:0 auto 0 0;padding:18px 14px 16px;transform:translateX(-110%);transition:transform .24s cubic-bezier(.2,.8,.2,1);z-index:1201;border-radius:0 20px 20px 0}
+  #world-sidebar.ws-open{transform:translateX(0);box-shadow:12px 0 44px #102f3d55}
+  #world-sidebar .ws-brand{padding-top:48px}
+  #world-sidebar .ws-profile{margin-top:auto;flex-wrap:wrap}
+  #world-sidebar .ws-profile .ws-player{flex:1}
+  #world-sidebar .ws-switch{margin-left:auto;width:auto;min-height:27px;padding:4px 9px;border:1px solid #ffffff75;border-radius:8px;background:#ffffff20;color:white;font:600 11px system-ui}
+  #world-sidebar .ws-switch:hover{background:#ffffff38;transform:none}
+  #world-menu-toggle{position:fixed;z-index:1202;top:16px;left:16px;width:46px;height:46px;border:1px solid #ffffffaa;border-radius:14px;background:linear-gradient(145deg,var(--nav-a,#6fa9ae),var(--nav-ink,#285e65));color:white;box-shadow:0 6px 20px #173d4540;display:grid;place-items:center;font:28px/1 Arial;cursor:pointer;transition:transform .18s}
+  #world-menu-toggle:hover{transform:translateY(-2px)}
+  #world-menu-shade{position:fixed;z-index:1200;inset:0;background:#071b2b70;backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
+  #world-menu-shade.ws-visible{opacity:1;pointer-events:auto}
+  #app.w{margin:0 auto!important;padding:78px 24px 42px!important;max-width:980px}
+  #app.w:has(~ #world-sidebar){margin-left:auto!important}
+  @media(max-width:980px){#app.w{margin:0 auto!important;padding:76px 18px 36px!important}}
+  @media(max-width:620px){
+   #world-sidebar{inset:0 auto 0 0;width:min(300px,88vw);height:100dvh;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:0 20px 20px 0;padding:18px 14px 16px}
+   #world-sidebar .ws-brand{display:flex}
+   #world-sidebar .ws-label,#world-sidebar .ws-search,#world-sidebar .ws-profile{display:flex}
+   #world-sidebar .ws-group{display:grid}
+   #world-sidebar button{width:100%;min-height:45px;flex-direction:row;justify-content:flex-start;gap:13px;padding:8px 12px;font-size:15px}
+   #world-sidebar .ws-ico{width:27px;flex:0 0 27px;font-size:21px}
+   #world-sidebar .ws-text{display:block;font-size:15px}
+   #world-sidebar .ws-player,#world-sidebar .ws-coins{display:block}
+   #app.w{margin:0!important;padding:76px 12px calc(24px + env(safe-area-inset-bottom))!important;max-width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){#world-sidebar,#world-menu-shade,#world-menu-toggle{transition:none}}
+ `;
+ document.head.appendChild(style);
+ const shade=document.createElement('div');shade.id='world-menu-shade';document.body.appendChild(shade);
+ const toggle=document.createElement('button');toggle.id='world-menu-toggle';toggle.type='button';toggle.setAttribute('aria-label','Mở menu');toggle.setAttribute('aria-expanded','false');toggle.innerHTML='<span aria-hidden="true">☰</span>';document.body.appendChild(toggle);
+ function close(){nav.classList.remove('ws-open');shade.classList.remove('ws-visible');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Mở menu');toggle.innerHTML='<span aria-hidden="true">☰</span>'}
+ function open(){nav.classList.add('ws-open');shade.classList.add('ws-visible');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Đóng menu');toggle.innerHTML='<span aria-hidden="true">×</span>'}
+ toggle.addEventListener('click',()=>nav.classList.contains('ws-open')?close():open());
+ shade.addEventListener('click',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ nav.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',close));
+ const profile=nav.querySelector('.ws-profile');
+ if(profile&&!profile.querySelector('.ws-switch')){
+  const btn=document.createElement('button');btn.className='ws-switch';btn.type='button';btn.textContent='Đổi hồ sơ';btn.title='Chọn hồ sơ đang đăng nhập';
+  btn.addEventListener('click',()=>{close();if(typeof profSel==='function')profSel()});
+  profile.appendChild(btn);
+ }
+ function syncActiveProfile(){
+  try{
+   if(typeof S==='undefined'||!S)return;
+   nav.querySelector('#ws-avatar').textContent=S.av||'🧙';
+   nav.querySelector('#ws-name').textContent=S.nm||'Nhà thám hiểm';
+   nav.querySelector('#ws-level').textContent='Hồ sơ đang đăng nhập · Lv '+(S.lv||1);
+   nav.querySelector('#ws-gold').textContent='🪙 '+(S.gold||0);
+  }catch(e){}
+ }
+ syncActiveProfile();setInterval(syncActiveProfile,1000);
+})();
