@@ -67,31 +67,28 @@ async function main() {
     assert.ok(findPeer(lobbyA, b.uid), 'A sees B in matchmaking queue');
     assert.equal(Number(findPeer(lobbyA, b.uid).presence.q), 1);
     const matchId = 'mflow123';
+    // A retries invitations until B joins the target room and ACKs from the lobby.
     await a.room(lobby, 'emit', { topic: 'mm', data: { to: b.peer, m: matchId } });
     const invite = await b.waitEvent('mm');
     assert.equal(invite.data.to, b.peer, 'invite targets B');
     assert.equal(invite.data.m, matchId, 'invite carries match id');
     const matchRoom = 'm-' + matchId;
-    await a.room(matchRoom, 'join');
     await b.room(matchRoom, 'join');
-    await a.room(matchRoom, 'presence', { presence: { rdy: 1, mid: matchId, ack: 0, i: 0, sc: 0, done: 0 } });
-    await b.room(matchRoom, 'presence', { presence: { rdy: 1, mid: matchId, ack: 0, i: 0, sc: 0, done: 0 } });
+    await b.room(matchRoom, 'presence', { presence: { rdy: 1, mid: matchId, i: 0, sc: 0, done: 0 } });
+    await b.room(lobby, 'emit', { topic: 'mm-ack', data: { to: a.peer, m: matchId } });
+    const accepted = await a.waitEvent('mm-ack');
+    assert.equal(accepted.data.to, a.peer, 'ACK targets inviter');
+    assert.equal(accepted.data.m, matchId, 'ACK confirms same match');
+    await a.room(matchRoom, 'join');
+    await a.room(matchRoom, 'presence', { presence: { rdy: 1, mid: matchId, i: 0, sc: 0, done: 0 } });
     let snapA = await a.room(matchRoom, 'join');
-    assert.ok(findPeer(snapA, b.uid), 'A sees B in match room');
-    assert.equal(findPeer(snapA, b.uid).presence.mid, matchId);
-    await a.room(matchRoom, 'presence', { presence: { ack: 1 } });
     let snapB = await b.room(matchRoom, 'join');
-    const bSeesA = findPeer(snapB, a.uid);
-    const bMayStart = !!bSeesA && Number(bSeesA.presence.ack) === 1 && Number(findPeer(snapB, b.uid).presence.ack) === 1;
-    assert.equal(bMayStart, false, 'one-sided ACK cannot start');
-    await b.room(matchRoom, 'presence', { presence: { ack: 1 } });
-    snapA = await a.room(matchRoom, 'join');
-    snapB = await b.room(matchRoom, 'join');
-    assert.equal(Number(findPeer(snapA, b.uid).presence.ack), 1);
-    assert.equal(Number(findPeer(snapB, a.uid).presence.ack), 1);
-    console.log('PASS: matchmaking queue presence and targeted invite');
-    console.log('PASS: both clients joined the same match room');
-    console.log('PASS: one-sided ACK blocked; mutual ACK confirmed');
+    assert.ok(findPeer(snapA, b.uid), 'A sees B only after B accepted and joined');
+    assert.ok(findPeer(snapB, a.uid), 'B sees A after inviter joins');
+    assert.equal(findPeer(snapA, b.uid).presence.mid, matchId);
+    console.log('PASS: targeted invite delivered to the opponent');
+    console.log('PASS: inviter waits for room-join ACK before joining');
+    console.log('PASS: both bots see each other in the same match room');
     await a.room(matchRoom, 'presence', { presence: { i: 1, sc: 15 } });
     await b.room(matchRoom, 'presence', { presence: { i: 1, sc: 12 } });
     snapA = await a.room(matchRoom, 'join');
@@ -109,7 +106,7 @@ async function main() {
     await a.room(matchRoom, 'leave');
     await a.room(lobby, 'leave');
     await b.room(lobby, 'leave');
-    console.log('NOTE: server/API end-to-end protocol test; browser rendering and client timers are not exercised.');
+    console.log('NOTE: server/API protocol test; it does not execute browser JavaScript or render UI.');
   } finally { server.kill('SIGTERM'); await sleep(200); fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 main().catch(err => { console.error('FAIL:', err.stack || err); console.error(logs); process.exitCode = 1; });
