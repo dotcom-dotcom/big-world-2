@@ -956,6 +956,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   root.dataset.theme=cfg.theme;
   root.dataset.motion=cfg.motion;
   root.dataset.background=cfg.background;
+  document.body.dataset.bg=cfg.background;
   root.style.setProperty('--nav-a',palettes[cfg.accent][0]);
   root.style.setProperty('--nav-b',palettes[cfg.accent][1]);
   root.style.setProperty('--nav-ink',palettes[cfg.accent][2]);
@@ -1027,9 +1028,11 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  apply();
  const app=document.getElementById('app');
  if(app){
-  let previous=app.innerHTML;
-  const observer=new MutationObserver(()=>{if(app.innerHTML!==previous){previous=app.innerHTML;app.classList.remove('ui-screen-enter');void app.offsetWidth;app.classList.add('ui-screen-enter');}});
+  const screenKey=()=>{const first=app.firstElementChild;const heading=app.querySelector('h1,h2');return (first?first.tagName+'.'+first.className:'empty')+'|'+(heading?heading.textContent.trim().slice(0,70):'')};
+  let previous=screenKey();
+  const enter=()=>{if(cfg.motion==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;app.classList.remove('ui-screen-enter');void app.offsetWidth;app.classList.add('ui-screen-enter')};
+  const observer=new MutationObserver(()=>{const next=screenKey();if(next!==previous){previous=next;enter()}});
   observer.observe(app,{childList:true,subtree:false});
-  app.classList.add('ui-screen-enter');
+  enter();
  }
 })();
