@@ -82,7 +82,7 @@ partyQuestion=function(){
  let answerHtml='';
  if(kind==='c')answerHtml=q[3].map((v,i)=>'<button class=o onclick="partyAnswer('+i+')">'+pEsc(v)+'</button>').join('');
  else answerHtml='<input id=panswer autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')partyAnswerInputGo()"><button class=b onclick="partyAnswerInputGo()">Trả lời</button>';
- const labels={duel:'⚔️ 1v1',teams:'🛡️ 2v2',ffa:'🔥 Tự do'};
+ const labels={duel:'⚔️ 1v1',teams:'🛡️ 2v2',ffa:'🔥 Tự do',sprint:'⚡ Tốc Chiến',marathon:'🏃 Marathon',focus:'🧩 Thử Thách'};
  app.innerHTML=H()+'<div class=c><div class=row><b>'+labels[PARTY.mode]+'</b><span>Câu '+(PARTY.i+1)+'/'+PARTY.qs.length+' · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu>'+pEsc(className())+' · '+(bonus?'✨ Kỹ năng class +'+bonus+' điểm/câu đúng':'Chưa có kỹ năng class')+'</p><p class=mu id=pprogress></p><small>'+pEsc(SJ[q[0]][0])+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
  const inp=document.querySelector('#panswer');if(inp)inp.focus();clearInterval(PARTY.timer);
  PARTY.timer=setInterval(function(){if(!PARTY||PARTY.state!=='play')return;const left=limit-(Date.now()-PARTY.qStart)/1000,e=document.querySelector('#ptimer');if(e)e.textContent=Math.max(0,Math.ceil(left));if(left<=0)partyAnswer(null)},200);
@@ -93,8 +93,8 @@ partyAnswer=function(v){
  clearInterval(PARTY.timer);const q=PARTY.qs[PARTY.i],kind=kd(q),left=Math.max(0,PARTY.qLimit-(Date.now()-PARTY.qStart)/1000);
  const ok=v!==null&&(kind==='c'?v===q[4]:fz(v,q[4])>=1),points=ok?10+Math.min(10,Math.floor(left/2))+(PARTY.skillBonus||0):0;
  PARTY.score+=points;PARTY.answers.push({ok,value:v===null?'Hết giờ':kind==='c'?q[3][v]:String(v)});PARTY.i++;
- PARTY.room.presence({partyScore:PARTY.score,partyI:PARTY.i,partyDone:PARTY.i>=10?1:0}).catch(function(){});
- if(PARTY.i<10)partyQuestion();else partyFinish();
+ PARTY.room.presence({partyScore:PARTY.score,partyI:PARTY.i,partyDone:PARTY.i>=(PARTY.qs&&PARTY.qs.length||10)?1:0}).catch(function(){});
+ if(PARTY.i<(PARTY.qs&&PARTY.qs.length||10))partyQuestion();else partyFinish();
 };
 function teamOf(p){
  const ps=partyMembers().slice().sort((a,b)=>String(a.peer).localeCompare(String(b.peer)));
@@ -105,12 +105,12 @@ partyProgress=function(){
  const ps=partyMembers();
  if(PARTY.mode==='teams'){
   const totals=[0,0];ps.forEach(p=>totals[teamOf(p)]+=Number(p.presence.partyScore)||0);
-  e.textContent='Đội A: '+totals[0]+' điểm · Đội B: '+totals[1]+' điểm · '+ps.map(p=>(p.presence.partyNick||'Người chơi')+' '+(p.presence.partyI||0)+'/10').join(' · ');
- }else e.textContent=ps.map(p=>(p.presence.partyNick||'Người chơi')+': '+(p.presence.partyScore||0)+' điểm ('+(p.presence.partyI||0)+'/10)').join(' · ');
+  e.textContent='Đội A: '+totals[0]+' điểm · Đội B: '+totals[1]+' điểm · '+ps.map(p=>(p.presence.partyNick||'Người chơi')+' '+(p.presence.partyI||0)+'/'+((PARTY.settings&&PARTY.settings.count)||10)).join(' · ');
+ }else e.textContent=ps.map(p=>(p.presence.partyNick||'Người chơi')+': '+(p.presence.partyScore||0)+' điểm ('+(p.presence.partyI||0)+'/'+((PARTY.settings&&PARTY.settings.count)||10)+')').join(' · ');
 };
 partyFinish=function(){
  if(!PARTY)return;clearInterval(PARTY.timer);PARTY.state='result';PARTY.done=true;
- PARTY.room.presence({partyScore:PARTY.score,partyI:10,partyDone:1}).catch(function(){});
+ PARTY.room.presence({partyScore:PARTY.score,partyI:(PARTY.qs&&PARTY.qs.length||10),partyDone:1}).catch(function(){});
  const members=partyMembers().slice().sort((a,b)=>(Number(b.presence.partyScore)||0)-(Number(a.presence.partyScore)||0));
  const me=members.find(p=>p.isMe||p.by===ON.uid),myTeam=me?teamOf(me):0;
  const teams=[0,1].map(t=>members.filter(p=>teamOf(p)===t).reduce((n,p)=>n+(Number(p.presence.partyScore)||0),0));
