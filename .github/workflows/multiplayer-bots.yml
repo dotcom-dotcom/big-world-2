@@ -12,3 +12,4 @@ jobs:
         with:
           node-version: 20
       - run: node tests/matchmaking-two-bots.test.js
+      - run: node tests/matchmaking-full-flow.test.js
