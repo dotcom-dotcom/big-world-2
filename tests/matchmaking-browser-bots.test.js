@@ -46,8 +46,6 @@ async function preparePage(browser, label) {
     S.rk = Object.assign({ rp: 1000, w: 0, l: 0, d: 0 }, S.rk || {});
     S.bp = Object.assign({ xp: 0 }, S.bp || {});
     S.nm = S.nm || 'Bot';
-    if (typeof save === 'function') save = () => {};
-    if (typeof pushRank === 'function') pushRank = () => Promise.resolve();
   });
   return { context, page, errors };
 }
