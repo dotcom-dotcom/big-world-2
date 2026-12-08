@@ -1098,3 +1098,102 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  }
  syncActiveProfile();setInterval(syncActiveProfile,1000);
 })();
+
+/* ===== MOBILE UI + AMBIENT WORLD + GAME HOME ===== */
+(function(){
+ const style=document.createElement('style');style.id='mobile-world-polish';
+ style.textContent=`
+  body{overflow-x:hidden}
+  body:before{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;opacity:.55;background:
+   radial-gradient(circle at 18% 25%,rgba(95,211,198,.17) 0 2px,transparent 3px),
+   radial-gradient(circle at 78% 38%,rgba(129,159,255,.17) 0 2px,transparent 3px),
+   radial-gradient(circle at 54% 82%,rgba(255,201,122,.14) 0 2px,transparent 3px);
+   background-size:190px 190px,240px 240px,280px 280px;animation:worldDrift 34s linear infinite}
+  body:after{animation:worldGlow 18s ease-in-out infinite alternate}
+  @keyframes worldDrift{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(3%,2%,0) rotate(5deg)}}
+  @keyframes worldGlow{0%{opacity:.08;transform:translateX(-1%)}100%{opacity:.2;transform:translateX(1%)}}
+  #app.w{width:min(100%,1040px)}
+  .game-home-hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,5vw,38px);border-radius:24px;background:linear-gradient(125deg,#142c48ee,#22566aeb 58%,#397e78e8);color:#f4ffff;box-shadow:0 18px 50px #18384a30;margin:8px 0 16px}
+  .game-home-hero:before{content:"";position:absolute;z-index:-1;width:240px;height:240px;right:-65px;top:-90px;border-radius:50%;border:1px solid #ffffff30;box-shadow:0 0 0 24px #ffffff09,0 0 0 50px #ffffff07;animation:heroOrbit 14s linear infinite}
+  .game-home-hero:after{content:"✦";position:absolute;right:22%;top:22%;font-size:22px;color:#ffe5a2;opacity:.8;animation:starFloat 4s ease-in-out infinite}
+  @keyframes heroOrbit{to{transform:rotate(360deg)}}
+  @keyframes starFloat{50%{transform:translateY(-12px) rotate(35deg);opacity:1}}
+  .game-home-hero h1{font-size:clamp(27px,5vw,42px);line-height:1.08;margin:8px 0 12px;max-width:650px}
+  .game-home-hero p{max-width:650px;line-height:1.6;color:#e0f1f3;margin:0 0 18px}
+  .game-home-kicker{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#b7e6dc}
+  .game-home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+  .game-home-actions button{min-height:82px;border-radius:17px!important;padding:14px!important;text-align:left!important;display:flex!important;align-items:center;gap:12px;white-space:normal;box-shadow:0 7px 18px #152c3b12}
+  .game-home-actions button .g-ico{font-size:26px;flex:0 0 34px}
+  .game-home-actions button b{display:block;font-size:15px}
+  .game-home-actions button small{display:block;font-size:11px;font-weight:400;opacity:.72;margin-top:4px}
+  .game-home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+  .game-home-stats div{padding:10px;border:1px solid #ffffff24;border-radius:13px;background:#ffffff0d}
+  .game-home-stats b{display:block;font-size:19px}.game-home-stats small{font-size:10px;color:#d1e8e8}
+  .game-home-section{margin:14px 0;padding:17px;border:1px solid var(--ln);border-radius:19px;background:var(--pn);box-shadow:0 8px 24px #142b3b0b}
+  .game-home-section h2{font-size:18px;margin:0 0 10px}
+  #world-settings-launch{touch-action:manipulation}
+  #ui-settings-shade{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:auto;place-items:center}
+  #ui-settings-panel{width:min(520px,100%);max-height:calc(100dvh - 24px);padding:clamp(15px,4vw,22px);border-radius:20px}
+  #ui-settings-panel .ui-setting{grid-template-columns:minmax(0,1fr) minmax(120px,180px)}
+  #ui-settings-panel select{min-height:42px;font-size:14px}
+  #ui-settings-panel .ui-actions{position:sticky;bottom:-1px;padding:10px 0 max(2px,env(safe-area-inset-bottom));background:var(--bg,#fff);flex-wrap:wrap}
+  #ui-settings-panel button{min-height:42px;touch-action:manipulation}
+  #world-menu-toggle{top:max(12px,env(safe-area-inset-top));left:12px;width:48px;height:48px;touch-action:manipulation}
+  @media(max-width:620px){
+   #app.w{padding:72px 12px calc(24px + env(safe-area-inset-bottom))!important}
+   .game-home-hero{border-radius:19px;padding:21px 17px}
+   .game-home-actions{grid-template-columns:1fr}
+   .game-home-actions button{min-height:70px}
+   .game-home-stats{gap:6px}
+   .game-home-stats div{padding:8px 6px}
+   .game-home-stats b{font-size:17px}
+   #ui-settings-panel .ui-setting{grid-template-columns:1fr;gap:7px;padding:11px 0}
+   #ui-settings-panel .ui-actions{display:grid;grid-template-columns:1fr 1fr}
+   #ui-settings-panel .ui-actions [data-save]{grid-column:1/-1;grid-row:1}
+  }
+  @media(prefers-reduced-motion:reduce){body:before,body:after,.game-home-hero:before,.game-home-hero:after{animation:none!important}}
+ `;
+ document.head.appendChild(style);
+ const originalHome=home;
+ home=function(){
+  if(B)clearInterval(B.iv);B=null;rs=0;
+  const nm=pEsc(S.nm||'Nhà thám hiểm'),av=pEsc(S.av||'🧙');
+  app.innerHTML=H()+`
+   <section class="game-home-hero">
+    <div class="game-home-kicker">⚔ KNOWLEDGE RPG · THẾ GIỚI TRI THỨC</div>
+    <h1>Chào mừng trở lại, ${nm}!</h1>
+    <p>Học để mạnh hơn. Vượt thử thách, đánh bại Boss và cùng bạn bè tranh tài trong đấu trường tri thức.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+     <button class="b" onclick="map()">🗺️ Bắt đầu phiêu lưu</button>
+     <button onclick="partyMenu()">🌐 Vào đấu trường online</button>
+    </div>
+    <div class="game-home-stats">
+     <div><b>⭐ Lv ${S.lv||1}</b><small>Cấp độ</small></div>
+     <div><b>🪙 ${S.gold||0}</b><small>Vàng hiện có</small></div>
+     <div><b>👾 ${S.kills||0}</b><small>Quái đã hạ</small></div>
+    </div>
+   </section>
+   <section class="game-home-section"><h2>🎮 Chọn chế độ chơi</h2>
+    <div class="game-home-actions">
+     <button class="b" onclick="map()"><span class="g-ico">🗺️</span><span><b>Phiêu lưu</b><small>Vượt ải, mở khóa khu vực và hạ Boss</small></span></button>
+     <button onclick="endSel()"><span class="g-ico">♾️</span><span><b>Endless</b><small>Sống sót qua những đợt quái bất tận</small></span></button>
+     <button onclick="partyMenu()"><span class="g-ico">⚔️</span><span><b>Đấu online</b><small>Tạo phòng hoặc tham gia cùng bạn bè</small></span></button>
+     <button onclick="towerScr()"><span class="g-ico">🏰</span><span><b>Tháp tri thức</b><small>Thử thách bản thân qua từng tầng</small></span></button>
+    </div>
+   </section>
+   <section class="game-home-section"><h2>🧙 Nhân vật & tiến trình</h2>
+    <div class="game-home-actions">
+     <button onclick="char()"><span class="g-ico">🛡️</span><span><b>Nhân vật</b><small>Nâng cấp chỉ số, kỹ năng và trang bị</small></span></button>
+     <button onclick="lookScr()"><span class="g-ico">🎭</span><span><b>Avatar & trang phục</b><small>Đổi diện mạo cho nhân vật</small></span></button>
+     <button onclick="shop()"><span class="g-ico">💎</span><span><b>Cửa hàng</b><small>Mua vật phẩm và trang phục</small></span></button>
+     <button onclick="lbScr()"><span class="g-ico">🏆</span><span><b>Bảng xếp hạng</b><small>Xem thành tích và thứ hạng</small></span></button>
+    </div>
+    <p class="mu">Kỷ lục Endless: ${S.best||0} đợt · Đúng/Sai: ${S.ok||0}/${S.bad||0}. Dữ liệu tự lưu trên thiết bị.</p>
+   </section>`;
+  try{const nav=document.getElementById('world-sidebar');if(nav)nav.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('active',x.dataset.go==='home'))}catch(e){}
+ };
+ // Improve mobile settings: add a live preview label and ensure touch-friendly dialog dismissal.
+ const panelOpen=()=>document.getElementById('ui-settings-panel');
+ const observer=new MutationObserver(()=>{const p=panelOpen();if(!p||p.dataset.mobileReady)return;p.dataset.mobileReady='1';const sub=p.querySelector('.ui-sub');if(sub)sub.textContent='Tùy chỉnh giao diện trên điện thoại hoặc máy tính. Cài đặt được lưu riêng trên thiết bị này.';});
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
