@@ -80,7 +80,7 @@ async function waitForResult(page) {
   }, null, { timeout: 45000 });
 }
 
-async function main() {
+// Full browser test deliberately exercises the real client scripts, not a mocked matchmaking state.\nasync function main() {
   let browser;
   const clients = [];
   try {
