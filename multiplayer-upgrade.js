@@ -368,10 +368,7 @@ const _mtTickVisual=mtTick;
 let _queueTickErrorAt=0;
 mtTick=function(){
  try{_mtTickVisual()}catch(err){if(Date.now()-_queueTickErrorAt>5000){_queueTickErrorAt=Date.now();console.warn('Lỗi cập nhật phòng 1v1:',err)}}
- if(!OM||OM.state!=='wait')return;
- const host=app.querySelector('.c');if(!host)return;
- const status=host.querySelector('#mtm');
- if(status)status.textContent='Đang chuẩn bị trận đấu…';
+ /* Do not overwrite #mtm here: the base countdown owns that status element. */
 };
 window.cancelMatchedWait=function(){
  if(OM){try{clearInterval(OM.iv);clearInterval(OM.qt);OM.nr&&OM.nr.presence({rdy:null,done:null}).catch(()=>{});OM.nr&&OM.nr.leave&&OM.nr.leave()}catch(e){}OM=null}
