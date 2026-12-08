@@ -428,7 +428,14 @@ const server = http.createServer((req, res) => {
             const v = patch[k];
             if (v === null) delete cur[k];
             else if (typeof v === 'number' || typeof v === 'boolean') cur[k] = v;
-            else if (typeof v === 'string') cur[k] = clean(v, 40);
+            else if (typeof v === 'string') {
+              if (k === 'avImg') {
+                // Avatar thumbnails are the only presence string allowed to exceed the short text limit.
+                // Accept a small JPEG data URL only; all other presence strings remain tightly bounded.
+                if (v.length <= 4300 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)) cur[k] = v;
+                else delete cur[k];
+              } else cur[k] = clean(v, 40);
+            }
           });
           rooms.get(room).p.set(pr.peer, cur);
           broadcastPeers(room);
