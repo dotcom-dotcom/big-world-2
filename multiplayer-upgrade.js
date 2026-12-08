@@ -1356,7 +1356,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
    ['will1','❤️','Sinh lực cường hóa','Nội tại phòng thủ cấp I',100,0],['will2','🔥','Ý chí thép','Nội tại phòng thủ cấp II',180,0],['will3','🪨','Giáp tinh thần','Nội tại phòng thủ cấp III',280,0],['will4','🏰','Thành lũy bất diệt','Nội tại phòng thủ cấp IV',420,0],['will5','👑','Bất khuất','Nội tại phòng thủ tối thượng',600,0]]}
  ].map(b=>({...b,nodes:b.nodes.map(n=>({id:n[0],icon:n[1],name:n[2],desc:n[3],cost:n[4],bonus:n[5]}))}));
  const treeData=()=>{S.skillTree=S.skillTree||{};const k=String(Math.max(0,Number(S.cls)||0));S.skillTree[k]=S.skillTree[k]||{};return S.skillTree[k]};
- window.buyTreeNode=function(id){
+ window.buyTreeNode=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;
   const d=treeData();let found=null,idx=-1;
   branches.forEach(b=>b.nodes.forEach((n,i)=>{if(n.id===id){found=n;idx=i}}));
   if(!found||d[id])return;
@@ -1377,19 +1377,20 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   ];
   const core=(typeof SK!=='undefined'?SK:[]).map((k,i)=>({id:'core'+i,name:k[0],desc:k[1],icon:['⚔️','🛡️','💰','💚'][i],level:Number(S.sk&&S.sk[i]||0),max:k[2],required:k[3],cost:30*(Number(S.sk&&S.sk[i]||0)+1)**2,index:i}));
   const root={x:550,y:72},coreY=220,branchTop=420,stepY=142,branchXs=groups.map((g,i)=>110+i*147);
-  const selectedId=window.unifiedSelectedSkill||'pw';
+  const rootOpen=!!S.skillTreeRoot||core.some(n=>n.level>0)||TR.some(n=>Number(S.sx[n[0]]||0)>0)||Object.keys(d).some(k=>d[k]);
+  const selectedId=(!rootOpen?'root':window.unifiedSelectedSkill||'pw');
   const selectedGroup=groups.find(g=>g.nodes.some(n=>n.id===selectedId));
   const selectedNode=selectedGroup&&selectedGroup.nodes.find(n=>n.id===selectedId);
   let links='',nodes='';
   const line=(x1,y1,x2,y2,color,active)=>'<path d="M '+x1+' '+y1+' C '+x1+' '+(y1+45)+', '+x2+' '+(y2-45)+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="'+(active?4:2)+'" stroke-linecap="round" opacity="'+(active?'.95':'.32')+'"/>';
   core.forEach((n,i)=>{
    const x=190+i*240,y=coreY,lv=n.level,active=lv>0;
-   links+=line(root.x,root.y+29,x,y-27,'#d8bd7b',true);
+   links+=line(root.x,root.y+29,x,y-27,'#d8bd7b',rootOpen);
    nodes+='<g class="skill-map-node '+(active?'is-open':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="31" fill="#14233c" stroke="'+(selectedId===n.id?'#fff0ae':active?'#e3bd70':'#7e8da8')+'" stroke-width="'+(selectedId===n.id?5:3)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="23">'+n.icon+'</text><text x="'+x+'" y="'+(y+52)+'" text-anchor="middle" font-size="12" fill="#edf3ff">'+n.name+'</text><text x="'+x+'" y="'+(y+69)+'" text-anchor="middle" font-size="10" fill="#b8c6dc">Lv '+lv+'/'+n.max+'</text></g>';
   });
   groups.forEach((g,gi)=>{
    const x=branchXs[gi],headY=branchTop-60;
-   links+=line(root.x,root.y+30,x,headY,g.color,true);
+   links+=line(root.x,root.y+30,x,headY,g.color,rootOpen);
    nodes+='<g class="skill-map-label"><rect x="'+(x-58)+'" y="'+(headY-24)+'" width="116" height="43" rx="13" fill="#182842" stroke="'+g.color+'" stroke-opacity=".75"/><text x="'+x+'" y="'+(headY+3)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+g.color+'">'+g.icon+' '+g.name+'</text></g>';
    g.nodes.forEach((n,ni)=>{
     const y=branchTop+ni*stepY,prev=ni===0?null:g.nodes[ni-1],isOpen=n.kind==='rpg'?Number(S.sx[n.id]||0)>0:!!d[n.id];
@@ -1397,11 +1398,11 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
     const x0=x, y0=ni===0?headY+24:y-stepY+27;
     const color=g.color;
     links+=line(x0,y0,x,y-26,color,canOpen||isOpen);
-    nodes+='<g class="skill-map-node '+(isOpen?'is-open':'')+' '+(selectedId===n.id?'is-selected':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+(isOpen?'#1d3048':'#111a2b')+'" stroke="'+(selectedId===n.id?'#fff0ae':isOpen?color:'#66748c')+'" stroke-width="'+(selectedId===n.id?5:3)+'" opacity="'+(canOpen||isOpen?1:.52)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="21" fill="'+(isOpen?color:'#8793a7')+'">'+(n.kind==='extra'?n.icon:(n.icon==='sword'?'⚔':n.icon==='star'?'✦':n.icon==='flame'?'♨':n.icon==='skull'?'☠':n.icon==='heart'?'♥':n.icon==='shield'?'⬟':n.icon==='drop'?'♦':n.icon==='sun'?'☼':n.icon==='bolt'?'ϟ':n.icon==='book'?'▤':n.icon==='gem'?'◆':n.icon==='coin'?'●':n.icon==='rock'?'⬢':'✧'))+'</text><text x="'+x+'" y="'+(y+45)+'" text-anchor="middle" font-size="10" fill="#e7edf7">'+n.name.slice(0,17)+'</text><text x="'+x+'" y="'+(y+61)+'" text-anchor="middle" font-size="9" fill="#aebbd0">'+(n.kind==='rpg'?(Number(S.sx[n.id]||0)+'/'+n.data[4]):(d[n.id]?'ĐÃ MỞ':'T'+(ni+1)))+'</text></g>';
+    nodes+='<g class="skill-map-node '+(isOpen?'is-open':'')+' '+(selectedId===n.id?'is-selected':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+(isOpen?'#1d3048':'#111a2b')+'" stroke="'+(selectedId===n.id?'#fff0ae':isOpen?color:'#66748c')+'" stroke-width="'+(selectedId===n.id?5:3)+'" opacity="'+(rootOpen?(canOpen||isOpen?1:.52):.24)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="21" fill="'+(isOpen?color:'#8793a7')+'">'+(n.kind==='extra'?n.icon:(n.icon==='sword'?'⚔':n.icon==='star'?'✦':n.icon==='flame'?'♨':n.icon==='skull'?'☠':n.icon==='heart'?'♥':n.icon==='shield'?'⬟':n.icon==='drop'?'♦':n.icon==='sun'?'☼':n.icon==='bolt'?'ϟ':n.icon==='book'?'▤':n.icon==='gem'?'◆':n.icon==='coin'?'●':n.icon==='rock'?'⬢':'✧'))+'</text><text x="'+x+'" y="'+(y+45)+'" text-anchor="middle" font-size="10" fill="#e7edf7">'+n.name.slice(0,17)+'</text><text x="'+x+'" y="'+(y+61)+'" text-anchor="middle" font-size="9" fill="#aebbd0">'+(n.kind==='rpg'?(Number(S.sx[n.id]||0)+'/'+n.data[4]):(d[n.id]?'ĐÃ MỞ':'T'+(ni+1)))+'</text></g>';
    });
   });
   const rootUnlocked=true;
-  nodes+='<g class="skill-map-root"><circle cx="'+root.x+'" cy="'+root.y+'" r="31" fill="#2b3150" stroke="#f0d28a" stroke-width="4"/><text x="'+root.x+'" y="'+(root.y+7)+'" text-anchor="middle" font-size="24">✦</text><text x="'+root.x+'" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#f3d99f">KHỞI NGUYÊN TRI THỨC</text></g>';
+  nodes+='<g class="skill-map-root" onclick="unlockSkillRoot()" style="cursor:pointer"><circle cx="'+root.x+'" cy="'+root.y+'" r="31" fill="#2b3150" stroke="'+(rootOpen?'#f0d28a':'#f08a68')+'" stroke-width="4"/><text x="'+root.x+'" y="'+(root.y+7)+'" text-anchor="middle" font-size="24">✦</text><text x="'+root.x+'" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#f3d99f">KHỞI NGUYÊN TRI THỨC</text></g>';
   const totalExtra=Object.keys(d).filter(k=>d[k]).length,totalRpg=TR.filter(n=>Number(S.sx[n[0]]||0)>0).length,totalCore=core.reduce((a,n)=>a+(n.level>0?1:0),0);
   let detail='';
   if(selectedNode&&selectedNode.kind==='rpg'){
@@ -1414,15 +1415,16 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
    const i=Number(selectedId.slice(4)),n=core[i];
    if(n)detail='<div class="skill-map-detail"><div><small>LÕI NHÂN VẬT · KỸ NĂNG NỀN TẢNG</small><h3>'+n.icon+' '+n.name+'</h3><p>'+n.desc+'</p><small>Cấp '+n.level+'/'+n.max+' · Yêu cầu nhân vật Lv '+n.required+'</small></div><button '+(S.lv<n.required||n.level>=n.max||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="upUnifiedCore('+i+')">'+(n.level>=n.max?'TỐI ĐA':S.lv<n.required?'🔒 Chưa đủ cấp':'NÂNG CẤP · '+n.cost+' 🪙')+'</button></div>';
   }else{
-   const n=core[0];detail='<div class="skill-map-detail"><div><small>ĐIỂM KHỞI ĐẦU</small><h3>✦ Mầm tri thức</h3><p>Từ một hạt mầm, mở khóa bốn kỹ năng nền tảng và bảy con đường tiến hóa. Mỗi node sẽ dẫn tới những nâng cấp sâu hơn.</p><small>Chọn một node trên bản đồ để xem điều kiện và nâng cấp.</small></div><span class="skill-map-root-tag">ROOT · 0 VÀNG</span></div>';
+   detail='<div class="skill-map-detail"><div><small>ĐIỂM KHỞI ĐẦU · ROOT NODE</small><h3>✦ Mầm tri thức</h3><p>Mở khóa bốn kỹ năng lõi và bảy đường phát triển. Mỗi node đã mở sẽ dẫn tới tầng nâng cấp tiếp theo.</p><small>'+(rootOpen?'Đã khai mở · tiến trình cũ được giữ nguyên.':'Đây là nâng cấp đầu tiên của toàn bộ cây kỹ năng.')+'</small></div><button '+(rootOpen||Number(S.gold||0)<100?'disabled':'')+' onclick="unlockSkillRoot()">'+(rootOpen?'✓ ĐÃ KHAI MỞ':'KHAI MỞ · 100 🪙')+'</button></div>';
   }
   const mapHeight=branchTop+5*stepY+90;
   return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và bảy con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header><div class="skill-map-wrap"><svg class="skill-map-svg" viewBox="0 0 1100 '+mapHeight+'" role="img" aria-label="Cây kỹ năng phân nhánh">'+links+nodes+'</svg></div><div class="skill-map-legend"><span>✦ Khởi nguyên</span><span>◉ Đã mở</span><span>○ Chưa mở</span><span>Chọn node để xem nâng cấp</span></div>'+detail+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
  };
+ window.unlockSkillRoot=function(){if(S.skillTreeRoot||Number(S.gold||0)<100)return;S.gold-=100;S.skillTreeRoot=true;save();window.unifiedSelectedSkill='pw';char()};
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
  window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;char()};
- window.upUnifiedTree=function(id){const n=TR.find(v=>v[0]===id),lv=Number(S.sx[id]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut')));if(!n||lv>=n[4]||Number(S.lv||0)<n[8]||(n[5]&&!(Number(S.sx[n[5]]||0)>0))||Number(S.gold||0)<cost)return;S.gold-=cost;S.sx[id]=lv+1;save();window.unifiedSelectedSkill=id;char()};
- const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
+ window.upUnifiedTree=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;const n=TR.find(v=>v[0]===id),lv=Number(S.sx[id]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut')));if(!n||lv>=n[4]||Number(S.lv||0)<n[8]||(n[5]&&!(Number(S.sx[n[5]]||0)>0))||Number(S.gold||0)<cost)return;S.gold-=cost;S.sx[id]=lv+1;save();window.unifiedSelectedSkill=id;char()};
+ const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
  window.skillTreeScr=function(){if(typeof window.char==='function'){window.char();const slot=app.querySelector('.character-skill-tree-slot');if(slot){slot.innerHTML=renderCharacterSkillTree();slot.scrollIntoView({behavior:'smooth',block:'start'})}}};
  // The tree belongs inside Character, not in a separate sidebar destination.
  const oldChar=window.char;
