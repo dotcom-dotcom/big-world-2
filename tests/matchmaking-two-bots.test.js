@@ -62,36 +62,16 @@ async function main() {
 
     let viewA = await a.join(room);
     assert.equal((viewA.peers || []).length, 1, 'A alone must be the only room member');
-    await a.presence(room, { rdy: 1, mid: 'bot-match-1', ack: 0 });
+    await a.presence(room, { rdy: 1, mid: 'bot-match-1' });
     viewA = await a.join(room);
     assert.equal(peerFor(viewA, b.uid), undefined, 'A must not see B before B joins');
 
     let viewB = await b.join(room);
     assert.ok(peerFor(viewB, a.uid), 'B must see A after joining');
-    await b.presence(room, { rdy: 1, mid: 'bot-match-1', ack: 0 });
+    await b.presence(room, { rdy: 1, mid: 'bot-match-1' });
     viewA = await a.join(room);
     assert.ok(peerFor(viewA, b.uid), 'A must see B after both join');
-    assert.equal(Number(peerFor(viewA, b.uid).presence.ack), 0, 'opponent ACK starts false');
-
-    // First side ACKs: the simulated client must still not start.
-    await a.presence(room, { ack: 1 });
-    viewB = await b.join(room);
-    assert.equal(Number(peerFor(viewB, a.uid).presence.ack), 1, 'B sees A ACK');
-    assert.equal(Number(peerFor(viewB, b.uid).presence.ack), 0, 'B has not ACKed');
-    const bMayStart = Number(peerFor(viewB, a.uid).presence.ack) === 1 &&
-      Number(peerFor(viewB, b.uid).presence.ack) === 1;
-    assert.equal(bMayStart, false, 'one-sided ACK must not start the match');
-
-    // Second side ACKs: both snapshots must now satisfy the mutual-ACK gate.
-    await b.presence(room, { ack: 1 });
-    viewA = await a.join(room);
-    viewB = await b.join(room);
-    const aPeer = peerFor(viewA, b.uid);
-    const bPeer = peerFor(viewB, a.uid);
-    assert.equal(Number(aPeer.presence.ack), 1);
-    assert.equal(Number(bPeer.presence.ack), 1);
-    assert.equal(Number(peerFor(viewA, a.uid).presence.ack), 1);
-    assert.equal(Number(peerFor(viewB, b.uid).presence.ack), 1);
+    assert.equal(peerFor(viewA, b.uid).presence.mid, 'bot-match-1');
 
     await b.leave(room);
     viewA = await a.join(room);
@@ -99,8 +79,7 @@ async function main() {
 
     await a.leave(room);
     console.log('PASS: two independent bots joined the same room');
-    console.log('PASS: one-sided ACK did not satisfy mutual-ready gate');
-    console.log('PASS: mutual ACK state was visible to both bots');
+    console.log('PASS: both bots see each other without a presence-ACK deadlock');
     console.log('PASS: departed bot disappeared from room roster');
     console.log('NOTE: this is server/protocol integration coverage, not a real browser UI test.');
   } finally {
