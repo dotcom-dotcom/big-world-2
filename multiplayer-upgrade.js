@@ -370,15 +370,8 @@ mtTick=function(){
  try{_mtTickVisual()}catch(err){if(Date.now()-_queueTickErrorAt>5000){_queueTickErrorAt=Date.now();console.warn('Lỗi cập nhật phòng 1v1:',err)}}
  if(!OM||OM.state!=='wait')return;
  const host=app.querySelector('.c');if(!host)return;
- let panel=host.querySelector('.queue-vs-card');
- if(!panel){panel=document.createElement('div');panel.className='queue-vs-card';const p=host.querySelector('#mtm');if(p)p.insertAdjacentElement('afterend',panel)}
- let peers=[];try{peers=OM.nr.peers().filter(p=>!p.isMe)}catch(err){}
- const op=peers[0];
- const avatar=(src,fallback)=>typeof src==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,/.test(src)?'<img class=qf-photo src="'+src+'" alt="" loading="eager">':pEsc(fallback||'🧙');
- panel.innerHTML='<div class=queue-fighter><span class=qf-avatar>'+avatar(S.avImg,S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Bạn')+'</b><small>'+S.rk.rp+' điểm · Sẵn sàng</small></div><div class=queue-vs-mark>VS</div><div class=queue-fighter><span class=qf-avatar>'+(op?avatar((op.presence||{}).avImg,(op.presence||{}).av||'🧙'):'❔')+'</span><b>'+(op?pEsc((op.presence||{}).nick||'Đối thủ'):'Đang đồng bộ…')+'</b><small>'+(op?((+(op.presence||{}).rp||1000)+' điểm · Đã vào phòng'):'Đang chờ tín hiệu từ đối thủ')+'</small></div>';
- const elapsed=Math.max(0,Math.floor((Date.now()-(OM.t0||Date.now()))/1000));
  const status=host.querySelector('#mtm');
- if(status&&!op)status.textContent='Đang đồng bộ phòng đấu… '+elapsed+' giây. Nếu đối thủ không kết nối, hệ thống sẽ tự đưa bạn về hàng đợi.';
+ if(status)status.textContent='Đang chuẩn bị trận đấu…';
 };
 window.cancelMatchedWait=function(){
  if(OM){try{clearInterval(OM.iv);clearInterval(OM.qt);OM.nr&&OM.nr.presence({rdy:null,done:null}).catch(()=>{});OM.nr&&OM.nr.leave&&OM.nr.leave()}catch(e){}OM=null}
