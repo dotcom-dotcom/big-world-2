@@ -41,7 +41,7 @@ async function waitServer() {
   throw new Error('Server did not start: ' + logs);
 }
 async function makeBot(uid, tab) {
-  const tok = (uid + 'abcdef0123456789').slice(0, 32);
+  const tok = uid === 'botalpha01' ? '0123456789abcdef0123456789abcdef' : 'fedcba9876543210fedcba9876543210';
   const hello = await request('/api/hello', { uid, tok, tab });
   return {
     uid, tok, peer: hello.peer,
