@@ -1356,7 +1356,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
    ['will1','❤️','Sinh lực cường hóa','Nội tại phòng thủ cấp I',100,0],['will2','🔥','Ý chí thép','Nội tại phòng thủ cấp II',180,0],['will3','🪨','Giáp tinh thần','Nội tại phòng thủ cấp III',280,0],['will4','🏰','Thành lũy bất diệt','Nội tại phòng thủ cấp IV',420,0],['will5','👑','Bất khuất','Nội tại phòng thủ tối thượng',600,0]]}
  ].map(b=>({...b,nodes:b.nodes.map(n=>({id:n[0],icon:n[1],name:n[2],desc:n[3],cost:n[4],bonus:n[5]}))}));
  const treeData=()=>{S.skillTree=S.skillTree||{};const k=String(Math.max(0,Number(S.cls)||0));S.skillTree[k]=S.skillTree[k]||{};return S.skillTree[k]};
- window.buyTreeNode=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;
+ window.buyTreeNode=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0)&&!Object.keys(treeData()).some(k=>treeData()[k]))return;
   const d=treeData();let found=null,idx=-1;
   branches.forEach(b=>b.nodes.forEach((n,i)=>{if(n.id===id){found=n;idx=i}}));
   if(!found||d[id])return;
@@ -1424,7 +1424,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
  window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;char()};
  window.upUnifiedTree=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;const n=TR.find(v=>v[0]===id),lv=Number(S.sx[id]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut')));if(!n||lv>=n[4]||Number(S.lv||0)<n[8]||(n[5]&&!(Number(S.sx[n[5]]||0)>0))||Number(S.gold||0)<cost)return;S.gold-=cost;S.sx[id]=lv+1;save();window.unifiedSelectedSkill=id;char()};
- const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
+ const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0)&&!Object.keys(treeData()).some(k=>treeData()[k]))return;if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
  window.skillTreeScr=function(){if(typeof window.char==='function'){window.char();const slot=app.querySelector('.character-skill-tree-slot');if(slot){slot.innerHTML=renderCharacterSkillTree();slot.scrollIntoView({behavior:'smooth',block:'start'})}}};
  // The tree belongs inside Character, not in a separate sidebar destination.
  const oldChar=window.char;
