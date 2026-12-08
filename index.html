@@ -1590,7 +1590,54 @@ const TRK=[['Đồng',0,'#b08d57'],['Bạc',1100,'#b8c0cc'],['Vàng',1250,'#e6b3
 const tierR=rp=>TRK.slice().reverse().find(t=>rp>=t[1]);
 const ON={db:null,room:null,user:null,uid:null,ready:false,st:'idle'};
 let OM=null;
-async function onInit(){try{if(!window.claude||!window.claude.use)return;ON.db=await claude.use('db');ON.room=await claude.use('room');ON.user=await claude.use('user');if(ON.user)ON.uid=await ON.user.id();ON.ready=!!(ON.room&&ON.uid)}catch(e){ON.ready=false}try{if(document.querySelector('.mn')&&!B)home()}catch(e){}}
+async function localMultiplayerAdapter(){
+ const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
+ const uidKey='rpgUid',tokKey='rpgTok';
+ let uid=localStorage.getItem(uidKey),tok=localStorage.getItem(tokKey);
+ if(!uid||!/^[a-z0-9]{8,32}$/i.test(uid)){uid='dtt'+rand(10);localStorage.setItem(uidKey,uid)}
+ if(!tok||!/^[a-f0-9]{32}$/i.test(tok)){tok=rand(16);localStorage.setItem(tokKey,tok)}
+ const tab=rand(4).slice(0,12);
+ const post=async(path,data)=>{const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status));return d};
+ const hello=await post('/api/hello',{uid,tok,tab}),peer=hello.peer,sessions=new Map();
+ let seq=0,running=true;
+ const makeSession=name=>{
+  const session={name,_peers:[],_topics:new Map(),_peerListeners:new Set(),
+   peers(){return this._peers.slice()},
+   async presence(patch){return post('/api/room',{peer,tok,room:name,op:'presence',presence:patch||{}})},
+   async emit(topic,data){return post('/api/room',{peer,tok,room:name,op:'emit',topic,data})},
+   on(topic,fn){if(!this._topics.has(topic))this._topics.set(topic,new Set());this._topics.get(topic).add(fn);return()=>this._topics.get(topic)?.delete(fn)},
+   onPeers(fn){this._peerListeners.add(fn);return()=>this._peerListeners.delete(fn)},
+   async leave(){try{await post('/api/room',{peer,tok,room:name,op:'leave'})}finally{sessions.delete(name)}}
+  };
+  return session;
+ };
+ const join=async name=>{
+  if(sessions.has(name))return sessions.get(name);
+  const session=makeSession(name),snap=await post('/api/room',{peer,tok,room:name,op:'join'});
+  session._peers=(snap.peers||[]).map(p=>({...p,isMe:p.peer===peer}));
+  sessions.set(name,session);
+  return session;
+ };
+ const lobby=await join('lobby');
+ const dispatch=ev=>{
+  const session=sessions.get(ev.room);if(!session)return;
+  if(ev.k==='peers'){
+   session._peers=(ev.peers||[]).map(p=>({...p,isMe:p.peer===peer}));
+   session._peerListeners.forEach(fn=>{try{fn(session.peers())}catch(e){console.error('room peers listener',e)}});
+  }else if(ev.k==='msg'){
+   const msg={topic:ev.topic,data:ev.data,peer:ev.from?.peer,by:ev.from?.by,isMe:ev.from?.peer===peer};
+   (session._topics.get(ev.topic)||[]).forEach(fn=>{try{fn(msg)}catch(e){console.error('room event listener',e)}});
+  }
+ };
+ (async()=>{while(running){try{const u='/api/poll?peer='+encodeURIComponent(peer)+'&tok='+encodeURIComponent(tok)+'&since='+seq;const r=await fetch(u);const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status));seq=Number(d.next)||seq;(d.events||[]).forEach(dispatch)}catch(e){console.warn('Multiplayer polling reconnect:',e);await new Promise(r=>setTimeout(r,600))}}})();
+ const db={
+  doc(path){return{set(data){return post('/api/db',{peer,tok,path,data})}}},
+  collection(name){return{orderBy(){return this},limit(n){this._limit=n;return this},async get(){if(name!=='rank')throw new Error('Unsupported collection');const r=await fetch('/api/db?c=rank&limit='+encodeURIComponent(this._limit||30));const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Không tải được bảng xếp hạng');return{docs:(d.docs||[]).map(x=>({id:x.id,data:()=>x.data}))}}}}
+ };
+ const room=Object.assign({},lobby,{join,peers:lobby.peers.bind(lobby),presence:lobby.presence.bind(lobby),emit:lobby.emit.bind(lobby),on:lobby.on.bind(lobby),onPeers:lobby.onPeers.bind(lobby),leave:lobby.leave.bind(lobby),close(){running=false}});
+ return{db,room,user:{id:async()=>uid},uid};
+}
+async function onInit(){try{if(window.claude&&window.claude.use){ON.db=await claude.use('db');ON.room=await claude.use('room');ON.user=await claude.use('user');if(ON.user)ON.uid=await ON.user.id();ON.ready=!!(ON.room&&ON.uid)}else{const local=await localMultiplayerAdapter();ON.db=local.db;ON.room=local.room;ON.user=local.user;ON.uid=local.uid;ON.ready=true}}catch(e){console.warn('Không khởi tạo được dịch vụ online:',e);ON.ready=false}try{if(document.querySelector('.mn')&&!B)home()}catch(e){}}
 const onTag=()=>ON.ready?tierR(S.rk.rp)[0]+' · '+S.rk.rp+' điểm':'Cần đăng nhập claude.ai';
 /* ----- Menu chính gọn theo nhóm ----- */
 const tile=(ic,t,sub,fn,hot,id)=>`<button class='tile${hot?' hot':''}' ${id?`id=${id}`:''} ${fn?`onclick="${fn}"`:'disabled'}>${ico(ic,'currentColor',24)}<b>${t}</b><small>${sub||''}</small></button>`;
