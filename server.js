@@ -407,7 +407,7 @@ const server = http.createServer((req, res) => {
           }
           if (!r.p.size && rooms.get(room) === r) rooms.delete(room);
           if (!rooms.has(room)) rooms.set(room, r = { p: new Map() });
-          const roomLimit = room.startsWith('p-') ? 6 : 8;
+          const roomLimit = room === 'lobby' ? 200 : room.startsWith('p-') ? 6 : 8;
           if (pr.rooms.size >= 12 && !pr.rooms.has(room)) return send(res, 400, { error: 'Bạn đang ở quá nhiều phòng. Hãy rời bớt phòng cũ rồi thử lại.' });
           if (r.p.size >= roomLimit && !r.p.has(pr.peer)) return send(res, 400, { error: 'Phòng đã đủ ' + roomLimit + ' người.' });
           if (!r.p.has(pr.peer)) r.p.set(pr.peer, {});
