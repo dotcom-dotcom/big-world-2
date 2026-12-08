@@ -880,3 +880,65 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   }
   partyMembers=function(){return PARTY?partyRoomPeerList(PARTY.room):[]};
 })();
+
+/* ===== WORLD UI: responsive sidebar navigation ===== */
+(function(){
+ if(document.getElementById('world-sidebar'))return;
+ const st=document.createElement('style');st.id='world-sidebar-style';
+ st.textContent=`
+ :root{--nav-w:246px}
+ body{min-height:100vh;background-color:var(--bg);background-image:radial-gradient(ellipse at 75% 0%,rgba(53,164,153,.19),transparent 36%),radial-gradient(ellipse at 12% 78%,rgba(73,119,191,.14),transparent 42%),linear-gradient(135deg,rgba(255,255,255,.3),transparent 55%);background-attachment:fixed}
+ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.13;background-image:linear-gradient(30deg,transparent 48%,rgba(67,128,139,.2) 49%,transparent 50%),linear-gradient(150deg,transparent 48%,rgba(67,128,139,.14) 49%,transparent 50%);background-size:56px 56px}
+ #world-sidebar{position:fixed;z-index:50;inset:0 auto 0 0;width:var(--nav-w);padding:20px 14px 16px;display:flex;flex-direction:column;gap:13px;background:linear-gradient(165deg,#6fa9ae,#79b5b5 48%,#5d999f);color:#f4ffff;box-shadow:8px 0 34px rgba(16,62,69,.18);overflow-y:auto}
+ #world-sidebar .ws-brand{display:flex;align-items:center;gap:10px;padding:5px 8px 18px;border-bottom:1px solid #ffffff38;color:#fff}
+ #world-sidebar .ws-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#fff8d8,#f1c96c);color:#24565b;font-size:22px;box-shadow:0 4px 12px #244f5538}
+ #world-sidebar .ws-brand b{font:700 18px/1.08 Georgia,serif}
+ #world-sidebar .ws-brand small{display:block;color:#e2f7f4;font:11px system-ui;letter-spacing:1.4px;text-transform:uppercase;margin-top:4px}
+ #world-sidebar .ws-group{display:grid;gap:5px}
+ #world-sidebar .ws-label{padding:8px 12px 3px;color:#e0f4f1a8;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+ #world-sidebar button{font:600 15px system-ui;display:flex;align-items:center;gap:13px;width:100%;min-height:45px;margin:0;padding:8px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:#f5ffff;text-align:left;transition:background .16s,transform .16s}
+ #world-sidebar button:hover{background:#ffffff20;border-color:#ffffff25;transform:translateX(2px);box-shadow:none}
+ #world-sidebar button.active{background:#f4ffff;color:#285e65;border-color:#fff;box-shadow:0 5px 14px #214d5426}
+ #world-sidebar .ws-ico{width:27px;flex:0 0 27px;text-align:center;font-size:21px}
+ #world-sidebar .ws-search{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #ffffff50;border-radius:12px;background:#ffffff18}
+ #world-sidebar .ws-search input{width:100%;min-width:0;padding:5px 0;border:0;background:transparent;color:white;font-size:13px}
+ #world-sidebar .ws-search input::placeholder{color:#e4f5f2}
+ #world-sidebar .ws-profile{margin-top:auto;padding:12px;border:1px solid #ffffff45;border-radius:15px;background:#ffffff18;display:flex;align-items:center;gap:10px}
+ #world-sidebar .ws-avatar{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#f4ffff;color:#245b62;font-size:23px}
+ #world-sidebar .ws-player{min-width:0;flex:1}
+ #world-sidebar .ws-player b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+ #world-sidebar .ws-player small{display:block;color:#e0f4f1;font-size:11px}
+ #world-sidebar .ws-coins{font-size:11px;color:#fff3c8;white-space:nowrap}
+ #app.w{width:auto;max-width:900px;margin:0 auto 0 calc(var(--nav-w) + max(22px,(100vw - var(--nav-w) - 980px)/2));padding:20px 24px 42px}
+ #app .top{padding:10px 4px 16px;margin-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--ln) 65%,transparent)}
+ #app .c{border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 34px rgba(31,65,91,.075);backdrop-filter:blur(8px)}
+ #app button{border-radius:11px}
+ @media(max-width:980px){:root{--nav-w:76px}#world-sidebar{padding:16px 9px}#world-sidebar .ws-brand{justify-content:center;padding:4px 0 16px}#world-sidebar .ws-brand b,#world-sidebar .ws-brand small,#world-sidebar .ws-label,#world-sidebar .ws-text,#world-sidebar .ws-search input,#world-sidebar .ws-player,#world-sidebar .ws-coins{display:none}#world-sidebar .ws-search{justify-content:center;padding:9px}#world-sidebar button{justify-content:center;padding:8px 4px}#world-sidebar .ws-ico{font-size:23px}#world-sidebar .ws-profile{justify-content:center;padding:8px 3px}#app.w{margin-left:calc(var(--nav-w) + 16px);padding:16px}}
+ @media(max-width:620px){:root{--nav-w:0px}#world-sidebar{inset:auto 0 0;width:auto;height:68px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));flex-direction:row;align-items:center;justify-content:space-around;gap:4px;overflow:visible;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #1a59612b}#world-sidebar .ws-brand,#world-sidebar .ws-label,#world-sidebar .ws-search,#world-sidebar .ws-profile{display:none}#world-sidebar .ws-group{display:contents}#world-sidebar button{width:auto;min-width:0;min-height:48px;flex:1;flex-direction:column;justify-content:center;gap:0;padding:3px 1px;font-size:9px}#world-sidebar .ws-ico{width:auto;flex:auto;font-size:20px;line-height:1.15}#world-sidebar .ws-text{display:block;font-size:9px;white-space:nowrap}#app.w{margin:0;padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:100%}#app .top{font-size:13px}#app .c{padding:15px}}
+ @media(prefers-reduced-motion:reduce){#world-sidebar button{transition:none}}
+ `;
+ document.head.appendChild(st);
+ const nav=document.createElement('aside');nav.id='world-sidebar';nav.setAttribute('aria-label','Điều hướng chính');
+ nav.innerHTML=`
+ <div class="ws-brand"><span class="ws-mark">⚔</span><div><b>Đấu Trường<br>Tri Thức</b><small>Knowledge RPG</small></div></div>
+ <div class="ws-group"><div class="ws-label">Khám phá</div>
+ <button data-go="home" class="active"><span class="ws-ico">🏠</span><span class="ws-text">Trang chủ</span></button>
+ <button data-go="map"><span class="ws-ico">🗺️</span><span class="ws-text">Phiêu lưu</span></button>
+ <button data-go="endSel"><span class="ws-ico">🧩</span><span class="ws-text">Câu đố</span></button>
+ <button data-go="towerScr"><span class="ws-ico">🎓</span><span class="ws-text">Tháp tri thức</span></button></div>
+ <div class="ws-group"><div class="ws-label">Nhân vật</div>
+ <button data-go="char"><span class="ws-ico">🧙</span><span class="ws-text">Nhân vật</span></button>
+ <button data-go="forge"><span class="ws-ico">⚒️</span><span class="ws-text">Đào tạo & rèn đồ</span></button>
+ <button data-go="shop"><span class="ws-ico">💎</span><span class="ws-text">Cửa hàng</span></button></div>
+ <div class="ws-group"><div class="ws-label">Cộng đồng</div>
+ <button data-go="partyMenu"><span class="ws-ico">👥</span><span class="ws-text">Đấu online</span></button>
+ <button data-go="lbScr"><span class="ws-ico">🏆</span><span class="ws-text">Bảng xếp hạng</span></button></div>
+ <label class="ws-search"><span>⌕</span><input id="ws-filter" type="search" placeholder="Tìm nhanh…" aria-label="Tìm nhanh mục điều hướng"></label>
+ <div class="ws-profile"><span class="ws-avatar" id="ws-avatar">🧙</span><div class="ws-player"><b id="ws-name">Nhà thám hiểm</b><small id="ws-level">Lv 1 · Sẵn sàng khám phá</small></div><span class="ws-coins" id="ws-gold">🪙 0</span></div>`;
+ document.body.appendChild(nav);
+ const actions={home,map,endSel,towerScr,char,forge,shop,partyMenu,lbScr};
+ nav.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click',()=>{const fn=actions[btn.dataset.go];if(typeof fn!=='function')return;nav.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('active',x===btn));try{fn()}catch(err){console.error('Điều hướng lỗi:',err)}}));
+ nav.querySelector('#ws-filter').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('vi');nav.querySelectorAll('[data-go]').forEach(b=>b.hidden=!!q&&!b.textContent.toLocaleLowerCase('vi').includes(q))});
+ const sync=()=>{try{if(typeof S==='undefined'||!S)return;nav.querySelector('#ws-avatar').textContent=S.av||'🧙';nav.querySelector('#ws-name').textContent=S.nm||'Nhà thám hiểm';nav.querySelector('#ws-level').textContent='Lv '+(S.lv||1)+' · Đang phiêu lưu';nav.querySelector('#ws-gold').textContent='🪙 '+(S.gold||0)}catch(e){}};
+ sync();setInterval(sync,1800);
+})();
