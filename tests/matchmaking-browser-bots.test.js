@@ -72,10 +72,21 @@ async function startBot(page) {
 }
 
 async function waitForResult(page) {
-  await page.waitForFunction(() => {
-    const h = document.querySelector('.c h2');
-    return h && /Chiến thắng|Thua trận|Hòa/.test(h.textContent);
-  }, null, { timeout: 45000 });
+  try {
+    await page.waitForFunction(() => {
+      const h = document.querySelector('.c h2');
+      return h && /Chiến thắng|Thua trận|Hòa/.test(h.textContent);
+    }, null, { timeout: 45000 });
+  } catch (err) {
+    const state = await page.evaluate(() => ({
+      matchmaking: ON && ON.st,
+      match: OM && { state: OM.state, i: OM.i, total: OM.qs && OM.qs.length, score: OM.sc, opponent: OM.opp, peers: OM.nr && OM.nr.peers() },
+      status: document.querySelector('#mtm') && document.querySelector('#mtm').textContent,
+      heading: document.querySelector('.c h2') && document.querySelector('.c h2').textContent,
+      body: (document.querySelector('#app') && document.querySelector('#app').innerText || '').slice(0, 1200)
+    }));
+    throw new Error('Rank browser flow timed out: ' + JSON.stringify(state) + '; ' + err.message);
+  }
 }
 
 // Full browser test deliberately exercises the real client scripts, not a mocked matchmaking state. Runner pinned to Ubuntu 24.04 for Playwright Chromium support.
