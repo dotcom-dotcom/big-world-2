@@ -1356,7 +1356,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  };
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
  window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;char()};
- const oldUnifiedUp=window.upT;window.upUnifiedTree=function(id){if(typeof oldUnifiedUp==='function')oldUnifiedUp(id);window.unifiedSelectedSkill=id;char()};
+ window.upUnifiedTree=function(id){const n=TR.find(v=>v[0]===id),lv=Number(S.sx[id]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut')));if(!n||lv>=n[4]||Number(S.lv||0)<n[8]||(n[5]&&!(Number(S.sx[n[5]]||0)>0))||Number(S.gold||0)<cost)return;S.gold-=cost;S.sx[id]=lv+1;save();window.unifiedSelectedSkill=id;char()};
  const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
  window.skillTreeScr=function(){if(typeof window.char==='function'){window.char();const slot=app.querySelector('.character-skill-tree-slot');if(slot){slot.innerHTML=renderCharacterSkillTree();slot.scrollIntoView({behavior:'smooth',block:'start'})}}};
  // The tree belongs inside Character, not in a separate sidebar destination.
