@@ -1338,3 +1338,30 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  };
  // The original round flow had a fixed 10-question stop; honor the synchronized mode settings.
 })();
+
+
+/* ===== PERFORMANCE POLISH: LIGHTWEIGHT MOTION ===== */
+(function(){
+ const st=document.createElement('style');st.id='world-performance-polish';
+ st.textContent=`
+  /* Keep the atmosphere, but avoid large blurred layers and repaint-heavy star scrolling. */
+  #world-nebula{inset:0!important;filter:none!important;opacity:.62!important;contain:strict;will-change:transform;animation:nebulaDriftLite 36s ease-in-out infinite alternate!important;background:radial-gradient(ellipse at 14% 22%,#4f8d9a20,transparent 34%),radial-gradient(ellipse at 82% 24%,#8064c522,transparent 34%),radial-gradient(ellipse at 55% 88%,#d29a5718,transparent 38%)!important}
+  #world-nebula:before,#world-nebula:after{inset:-3%!important;background-size:420px 360px!important;will-change:transform,opacity;animation:starDriftLite 90s linear infinite!important}
+  #world-nebula:after{animation-duration:130s!important}
+  @keyframes nebulaDriftLite{0%{transform:translate3d(-.5%,0,0)}100%{transform:translate3d(.5%,.4%,0)}}
+  @keyframes starDriftLite{from{transform:translate3d(0,0,0)}to{transform:translate3d(18px,12px,0)}}
+  .skill-tree-hero:after{animation-duration:14s!important}
+  .skill-node,.look-pick,.daily-card button{transition:transform .16s ease,border-color .16s ease,background-color .16s ease!important}
+  .skill-node:hover,.look-pick:hover{transform:translate3d(0,-2px,0)!important;box-shadow:0 5px 14px #142a3c18!important}
+  .skill-node.unlocked{box-shadow:0 0 0 1px #c49a5122!important}
+  @media(max-width:760px){#world-nebula{opacity:.38!important}#world-nebula:before,#world-nebula:after{background-size:520px 440px!important}}
+  @media(prefers-reduced-motion:reduce){
+   #world-nebula,#world-nebula:before,#world-nebula:after,.skill-tree-hero:after{animation:none!important;will-change:auto!important}
+   .skill-node,.look-pick,.daily-card button{transition:none!important}
+  }
+ `;
+ document.head.appendChild(st);
+ // Pause decorative motion when the page is backgrounded to save CPU and battery.
+ const syncMotion=()=>{document.documentElement.classList.toggle('world-page-hidden',document.hidden)};
+ syncMotion();document.addEventListener('visibilitychange',syncMotion,{passive:true});
+})();
