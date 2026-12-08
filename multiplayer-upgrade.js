@@ -942,3 +942,94 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  const sync=()=>{try{if(typeof S==='undefined'||!S)return;nav.querySelector('#ws-avatar').textContent=S.av||'🧙';nav.querySelector('#ws-name').textContent=S.nm||'Nhà thám hiểm';nav.querySelector('#ws-level').textContent='Lv '+(S.lv||1)+' · Đang phiêu lưu';nav.querySelector('#ws-gold').textContent='🪙 '+(S.gold||0)}catch(e){}};
  sync();setInterval(sync,1800);
 })();
+
+/* ===== PLAYER APPEARANCE & MOTION SETTINGS ===== */
+(function(){
+ if(document.getElementById('world-settings-launch'))return;
+ const KEY='dtnt-ui-settings-v1';
+ const defaults={theme:'light',accent:'teal',background:'aurora',motion:'full',sidebar:'wide'};
+ let cfg={...defaults};
+ try{cfg={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+ const root=document.documentElement;
+ const palettes={teal:['#6fa9ae','#79b5b5','#285e65'],blue:['#547cae','#7198c4','#244e80'],violet:['#786ba8','#9b8bc2','#514477'],rose:['#b87582','#d4979f','#884957'],amber:['#a98750','#c5a66e','#765a2e']};
+ function apply(){
+  root.dataset.theme=cfg.theme;
+  root.dataset.motion=cfg.motion;
+  root.dataset.background=cfg.background;
+  root.style.setProperty('--nav-a',palettes[cfg.accent][0]);
+  root.style.setProperty('--nav-b',palettes[cfg.accent][1]);
+  root.style.setProperty('--nav-ink',palettes[cfg.accent][2]);
+  document.body.classList.toggle('ui-motion-off',cfg.motion==='off');
+  document.body.classList.toggle('ui-motion-soft',cfg.motion==='soft');
+  const nav=document.getElementById('world-sidebar');
+  if(nav)nav.classList.toggle('ws-collapsed',cfg.sidebar==='compact');
+  try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}
+ }
+ const st=document.createElement('style');st.id='world-settings-style';st.textContent=`
+ #world-sidebar{background:linear-gradient(165deg,var(--nav-a,#6fa9ae),var(--nav-b,#79b5b5) 48%,var(--nav-ink,#285e65))}
+ #world-sidebar.ws-collapsed{width:76px;padding-left:9px;padding-right:9px}
+ #world-sidebar.ws-collapsed .ws-brand{justify-content:center}
+ #world-sidebar.ws-collapsed .ws-brand div,#world-sidebar.ws-collapsed .ws-label,#world-sidebar.ws-collapsed .ws-text,#world-sidebar.ws-collapsed .ws-player,#world-sidebar.ws-collapsed .ws-coins,#world-sidebar.ws-collapsed .ws-search input{display:none}
+ #world-sidebar.ws-collapsed button{justify-content:center;padding-left:4px;padding-right:4px}
+ #app.w:has(~ #world-sidebar.ws-collapsed){margin-left:96px}
+ body[data-bg="none"]{background-image:none!important}
+ body[data-bg="aurora"]{background-image:radial-gradient(ellipse at 75% 0%,rgba(53,164,153,.2),transparent 36%),radial-gradient(ellipse at 12% 78%,rgba(73,119,191,.16),transparent 42%),linear-gradient(135deg,rgba(255,255,255,.3),transparent 55%)}
+ body[data-bg="sunset"]{background-image:radial-gradient(ellipse at 80% 0%,rgba(239,153,106,.25),transparent 38%),radial-gradient(ellipse at 10% 85%,rgba(155,118,193,.2),transparent 42%),linear-gradient(135deg,rgba(255,231,206,.3),transparent 55%)}
+ body[data-bg="forest"]{background-image:radial-gradient(ellipse at 80% 0%,rgba(53,160,117,.23),transparent 38%),radial-gradient(ellipse at 10% 85%,rgba(97,137,102,.2),transparent 42%),linear-gradient(135deg,rgba(218,241,220,.3),transparent 55%)}
+ body.ui-motion-off *,body.ui-motion-off *:before,body.ui-motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ body.ui-motion-soft *{animation-duration:1.7s!important;transition-duration:.18s!important}
+ body.ui-motion-soft .e,body.ui-motion-soft .ep{animation-duration:3.5s!important}
+ @keyframes screenRise{from{opacity:0;transform:translateY(12px) scale(.99);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+ @keyframes navPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.38)}100%{box-shadow:0 0 0 9px transparent}}
+ @keyframes buttonTap{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+ #app.ui-screen-enter>.c,#app.ui-screen-enter>.top{animation:screenRise .38s cubic-bezier(.2,.8,.2,1) both}
+ #world-sidebar button.active{animation:navPulse .55s ease-out}
+ #app button:active{animation:buttonTap .18s ease-out}
+ #world-settings-launch{margin-top:4px!important;border-top:1px solid #ffffff35!important;padding-top:12px!important}
+ #ui-settings-shade{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(10,26,38,.48);backdrop-filter:blur(7px);animation:screenRise .2s ease-out}
+ #ui-settings-panel{width:min(520px,100%);max-height:min(88vh,760px);overflow:auto;padding:22px;border:1px solid rgba(255,255,255,.55);border-radius:22px;background:var(--bg,#fff);color:var(--tx,#172033);box-shadow:0 24px 80px #071b2b55}
+ #ui-settings-panel h2{margin:0 0 5px;font-size:24px}
+ #ui-settings-panel .ui-sub{opacity:.7;margin:0 0 18px;font-size:13px}
+ #ui-settings-panel .ui-setting{padding:13px 0;border-top:1px solid var(--ln,#ddd);display:grid;grid-template-columns:1fr minmax(145px,190px);align-items:center;gap:12px}
+ #ui-settings-panel .ui-setting b{display:block;font-size:14px}
+ #ui-settings-panel .ui-setting small{display:block;opacity:.65;font-size:11px;margin-top:3px}
+ #ui-settings-panel select{width:100%;padding:9px;border-radius:10px;border:1px solid var(--ln,#ccc);background:var(--bg,#fff);color:var(--tx,inherit)}
+ #ui-settings-panel .ui-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+ #ui-settings-panel button{padding:9px 14px;border-radius:10px;border:1px solid var(--ln,#ccc);background:var(--bg,#fff);color:inherit}
+ #ui-settings-panel button.primary{background:var(--ac,#397d82);color:white;border-color:transparent}
+ @media(max-width:620px){#ui-settings-panel{padding:17px}#ui-settings-panel .ui-setting{grid-template-columns:1fr}#world-sidebar.ws-collapsed{width:auto}}
+ @media(prefers-reduced-motion:reduce){#app.ui-screen-enter>.c,#app.ui-screen-enter>.top,#ui-settings-shade{animation:none!important}#world-sidebar button.active{animation:none!important}}
+ `;
+ document.head.appendChild(st);
+ const nav=document.getElementById('world-sidebar');
+ if(nav){
+  const btn=document.createElement('button');btn.id='world-settings-launch';btn.innerHTML='<span class="ws-ico">⚙️</span><span class="ws-text">Tùy chỉnh giao diện</span>';btn.addEventListener('click',openSettings);nav.appendChild(btn);
+ }
+ function openSettings(){
+  if(document.getElementById('ui-settings-shade'))return;
+  const shade=document.createElement('div');shade.id='ui-settings-shade';
+  shade.innerHTML=`<section id="ui-settings-panel" role="dialog" aria-modal="true" aria-labelledby="ui-settings-title">
+   <h2 id="ui-settings-title">⚙️ Tùy chỉnh giao diện</h2><p class="ui-sub">Chọn phong cách hiển thị và chuyển động bạn thích. Thiết lập được lưu trên thiết bị này.</p>
+   <div class="ui-setting"><div><b>Chủ đề</b><small>Sáng hoặc tối</small></div><select data-k="theme"><option value="light">Sáng</option><option value="dark">Tối</option></select></div>
+   <div class="ui-setting"><div><b>Màu thanh công cụ</b><small>Đổi màu sidebar</small></div><select data-k="accent"><option value="teal">Xanh ngọc</option><option value="blue">Xanh đại dương</option><option value="violet">Tím huyền bí</option><option value="rose">Hồng hoàng hôn</option><option value="amber">Vàng cổ điển</option></select></div>
+   <div class="ui-setting"><div><b>Hình nền</b><small>Không khí của thế giới game</small></div><select data-k="background"><option value="aurora">Cực quang</option><option value="sunset">Hoàng hôn</option><option value="forest">Rừng xanh</option><option value="none">Tối giản</option></select></div>
+   <div class="ui-setting"><div><b>Hiệu ứng chuyển động</b><small>Tắt, nhẹ hoặc đầy đủ</small></div><select data-k="motion"><option value="full">Đầy đủ</option><option value="soft">Nhẹ nhàng</option><option value="off">Tắt animation</option></select></div>
+   <div class="ui-setting"><div><b>Thanh công cụ</b><small>Rộng đầy đủ hoặc thu gọn</small></div><select data-k="sidebar"><option value="wide">Đầy đủ</option><option value="compact">Thu gọn</option></select></div>
+   <div class="ui-actions"><button data-reset>Đặt lại</button><button data-close>Đóng</button><button class="primary" data-save>Lưu cài đặt</button></div>
+  </section>`;
+  document.body.appendChild(shade);
+  shade.querySelectorAll('[data-k]').forEach(el=>el.value=cfg[el.dataset.k]);
+  shade.addEventListener('click',e=>{if(e.target===shade)shade.remove()});
+  shade.querySelector('[data-close]').onclick=()=>shade.remove();
+  shade.querySelector('[data-reset]').onclick=()=>{cfg={...defaults};shade.querySelectorAll('[data-k]').forEach(el=>el.value=cfg[el.dataset.k]);apply()};
+  shade.querySelector('[data-save]').onclick=()=>{shade.querySelectorAll('[data-k]').forEach(el=>cfg[el.dataset.k]=el.value);apply();shade.remove()};
+ }
+ apply();
+ const app=document.getElementById('app');
+ if(app){
+  let previous=app.innerHTML;
+  const observer=new MutationObserver(()=>{if(app.innerHTML!==previous){previous=app.innerHTML;app.classList.remove('ui-screen-enter');void app.offsetWidth;app.classList.add('ui-screen-enter');}});
+  observer.observe(app,{childList:true,subtree:false});
+  app.classList.add('ui-screen-enter');
+ }
+})();
