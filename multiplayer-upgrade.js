@@ -1113,6 +1113,23 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   @keyframes worldDrift{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(3%,2%,0) rotate(5deg)}}
   @keyframes worldGlow{0%{opacity:.08;transform:translateX(-1%)}100%{opacity:.2;transform:translateX(1%)}}
   #app.w{width:min(100%,1040px)}
+  .game-home-player{display:flex;align-items:center;gap:17px;position:relative;z-index:1;margin-bottom:13px}
+  .game-home-avatar{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;overflow:hidden;border-radius:23px;border:2px solid #f3d28a;background:linear-gradient(145deg,#ffffff28,#ffffff0a);font-size:43px;box-shadow:0 8px 26px #06192e55,inset 0 1px #ffffff55}
+  .game-home-avatar img{width:100%;height:100%;object-fit:cover}
+  .game-home-player h1{margin:6px 0;font-size:clamp(23px,4.5vw,38px)}
+  .game-home-player>div:last-child>small{color:#f6dca8;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .game-home-hero{border:1px solid #d9bd7c66;background:radial-gradient(ellipse at 88% 8%,#e9c77b28,transparent 35%),linear-gradient(125deg,#0d1b33f5,#1c4960f2 55%,#385b58f2)!important;box-shadow:0 20px 55px #07182b44,inset 0 1px #ffffff30!important}
+  .game-home-hero:before{border-color:#f3d38b55;box-shadow:0 0 0 24px #f3d38b0c,0 0 0 50px #f3d38b08}
+  .game-home-section{border:1px solid color-mix(in srgb,var(--ln) 72%,#c7a15b);background:linear-gradient(155deg,var(--pn),color-mix(in srgb,var(--pn) 92%,#d9b86b));box-shadow:0 12px 30px #12284412}
+  .game-home-section h2{display:flex;align-items:center;gap:9px;letter-spacing:.01em}
+  .game-home-actions button{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--ln) 65%,#c9a45e)!important;background:linear-gradient(145deg,var(--pn),color-mix(in srgb,var(--pn) 92%,#b99b61))!important;box-shadow:0 8px 18px #12284410,inset 0 1px #ffffff70!important;transition:transform .2s,box-shadow .2s,border-color .2s!important}
+  .game-home-actions button:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#e8cb86,#8a70b8);opacity:.8}
+  .game-home-actions button:hover{transform:translateY(-3px);border-color:#d5ae62!important;box-shadow:0 13px 25px #12284420,0 0 0 2px #d5ae6220!important}
+  .game-home-actions button .g-ico{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#d8bb7540,#8776aa24);border:1px solid #c7a15b45}
+  .game-home-stats div{border-color:#e5d2a04d;background:linear-gradient(145deg,#ffffff1b,#ffffff09)}
+  .game-home-stats b{font-variant-numeric:tabular-nums}
+  .skill-tab-shortcut,.daily-home-card{border:1px solid #d8b66d88!important;box-shadow:0 10px 26px #10243c18!important}
+  @media(max-width:620px){.game-home-player{gap:12px}.game-home-avatar{width:62px;height:62px;flex-basis:62px;border-radius:18px;font-size:35px}.game-home-player h1{font-size:24px}}
   .game-home-hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,5vw,38px);border-radius:24px;background:linear-gradient(125deg,#142c48ee,#22566aeb 58%,#397e78e8);color:#f4ffff;box-shadow:0 18px 50px #18384a30;margin:8px 0 16px}
   .game-home-hero:before{content:"";position:absolute;z-index:-1;width:240px;height:240px;right:-65px;top:-90px;border-radius:50%;border:1px solid #ffffff30;box-shadow:0 0 0 24px #ffffff09,0 0 0 50px #ffffff07;animation:heroOrbit 14s linear infinite}
   .game-home-hero:after{content:"✦";position:absolute;right:22%;top:22%;font-size:22px;color:#ffe5a2;opacity:.8;animation:starFloat 4s ease-in-out infinite}
@@ -1160,8 +1177,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   const nm=pEsc(S.nm||'Nhà thám hiểm'),av=pEsc(S.av||'🧙');
   app.innerHTML=H()+`
    <section class="game-home-hero">
-    <div class="game-home-kicker">⚔ KNOWLEDGE RPG · THẾ GIỚI TRI THỨC</div>
-    <h1>Chào mừng trở lại, ${nm}!</h1>
+    <div class="game-home-player"><div class="game-home-avatar">${av}</div><div><div class="game-home-kicker">⚔ KNOWLEDGE RPG · THẾ GIỚI TRI THỨC</div><h1>Chào mừng trở lại, ${nm}!</h1><small>Nhà thám hiểm · Cấp ${S.lv||1}</small></div></div>
     <p>Học để mạnh hơn. Vượt thử thách, đánh bại Boss và cùng bạn bè tranh tài trong đấu trường tri thức.</p>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
      <button class="b" onclick="map()">🗺️ Bắt đầu phiêu lưu</button>
@@ -1190,6 +1206,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
     </div>
     <p class="mu">Kỷ lục Endless: ${S.best||0} đợt · Đúng/Sai: ${S.ok||0}/${S.bad||0}. Dữ liệu tự lưu trên thiết bị.</p>
    </section>`;
+  try{const avBox=app.querySelector('.game-home-avatar');if(avBox&&S.avImg)avBox.innerHTML='<img src="'+S.avImg+'" alt="Ảnh đại diện">'}catch(e){}
   try{const nav=document.getElementById('world-sidebar');if(nav)nav.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('active',x.dataset.go==='home'))}catch(e){}
  };
  // Improve mobile settings: add a live preview label and ensure touch-friendly dialog dismissal.
@@ -1217,7 +1234,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  setInterval(()=>{try{if(typeof B==='undefined'||!B){lastBattle=null;lastKills=0;return}if(B!==lastBattle){lastBattle=B;lastKills=0}const k=B.k||0;if(k>lastKills)progress('kills',k-lastKills);lastKills=k}catch(e){}},500);
  if(Array.isArray(AV)){['🦁','🐼','🐸','🦈','🦅','🐙','🦖','🦋','🦇','🦝','🐯','🐧','👾','🥷','🧝','🧛','🧚','🧑‍🚀','🧙‍♀️','🦸'].forEach(a=>{if(!AV.includes(a))AV.push(a)})}
  const oldPick=window.pickLookAvatar;
- if(typeof oldPick==='function')window.pickLookAvatar=function(i){S.avImg='';oldPick(i)};
+ if(typeof oldPick==='function')window.pickLookAvatar=function(i){S.avImg='';try{if(PID)LS.d('rpgAvatar_'+PID)}catch(e){}oldPick(i)};
  const oldLook=window.lookScr;
  if(typeof oldLook==='function')window.lookScr=function(){
   oldLook();
@@ -1226,9 +1243,9 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   if(preview&&S.avImg)preview.innerHTML='<img src="'+S.avImg+'" alt="Avatar tùy chỉnh">';
   const area=card.querySelector('.look-preview');
   if(area&&!card.querySelector('#avatar-device'))area.insertAdjacentHTML('afterend','<div class="avatar-upload"><label for="avatar-device">📷 Tải ảnh đại diện từ thiết bị</label><input id="avatar-device" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small>Ảnh được thu nhỏ và lưu trong hồ sơ trên thiết bị này.</small><button type="button" onclick="clearCustomAvatar()">Dùng lại avatar mặc định</button></div>');
-  const input=card.querySelector('#avatar-device');if(input)input.addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){alert('Chọn ảnh PNG, JPG, WEBP hoặc GIF nhé.');return}if(file.size>8*1024*1024){alert('Ảnh tối đa 8 MB nhé.');return}const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),max=320,scale=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.avImg=c.toDataURL('image/jpeg',.82);save();lookScr()};im.src=reader.result};reader.readAsDataURL(file)});
+  const input=card.querySelector('#avatar-device');if(input&&!input.dataset.bound){input.dataset.bound='1';input.addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){alert('Chọn ảnh PNG, JPG, WEBP hoặc GIF nhé.');this.value='';return}if(file.size>8*1024*1024){alert('Ảnh tối đa 8 MB nhé.');this.value='';return}const reader=new FileReader();reader.onerror=()=>alert('Không đọc được ảnh. Thử chọn file khác nhé.');reader.onload=()=>{const im=new Image();im.onerror=()=>alert('Ảnh bị lỗi hoặc định dạng không hỗ trợ.');im.onload=()=>{const c=document.createElement('canvas'),max=320,scale=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));const ctx=c.getContext('2d');if(!ctx){alert('Trình duyệt không hỗ trợ xử lý ảnh.');return}ctx.drawImage(im,0,0,c.width,c.height);S.avImg=c.toDataURL('image/jpeg',.78);try{if(PID)LS.s('rpgAvatar_'+PID,S.avImg);save()}catch(e){}lookScr()};im.src=reader.result};reader.readAsDataURL(file)})}
  };
- window.clearCustomAvatar=function(){S.avImg='';save();lookScr()};
+ window.clearCustomAvatar=function(){S.avImg='';try{if(PID)LS.d('rpgAvatar_'+PID)}catch(e){}save();lookScr()};
  const sync=()=>{try{const el=document.querySelector('#ws-avatar');if(el){if(S.avImg)el.innerHTML='<img src="'+S.avImg+'" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">';else el.textContent=S.av||'🧙'}}catch(e){}};
  setInterval(sync,350);
  const baseHome=window.home;
