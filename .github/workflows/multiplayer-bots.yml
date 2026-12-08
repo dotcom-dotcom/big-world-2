@@ -1,0 +1,14 @@
+name: Multiplayer bot integration
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  two-bot-room-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/matchmaking-two-bots.test.js
