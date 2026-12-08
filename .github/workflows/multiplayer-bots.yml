@@ -16,3 +16,4 @@ jobs:
       - run: npm install --no-save playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: node tests/matchmaking-browser-bots.test.js
+      - run: node tests/party-room-browser.test.js
