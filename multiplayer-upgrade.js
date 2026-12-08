@@ -372,7 +372,7 @@ mtTick=function(){
  const host=app.querySelector('.c');if(!host)return;
  let panel=host.querySelector('.queue-vs-card');
  if(!panel){panel=document.createElement('div');panel.className='queue-vs-card';const p=host.querySelector('#mtm');if(p)p.insertAdjacentElement('afterend',panel)}
- let peers=[];try{peers=OM.nr.peers().filter(p=>!p.isMe&&p.by!==ON.uid&&p.presence&&Number(p.presence.rdy)===1&&p.presence.mid===OM.m&&Number(p.presence.ack)===1)}catch(err){}
+ let peers=[];try{peers=OM.nr.peers().filter(p=>!p.isMe&&p.by!==ON.uid&&p.presence&&Number(p.presence.rdy)===1&&p.presence.mid===OM.m)}catch(err){}
  const op=peers[0];
  const avatar=(src,fallback)=>typeof src==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,/.test(src)?'<img class=qf-photo src="'+src+'" alt="" loading="eager">':pEsc(fallback||'🧙');
  panel.innerHTML='<div class=queue-fighter><span class=qf-avatar>'+avatar(S.avImg,S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Bạn')+'</b><small>'+S.rk.rp+' điểm · Sẵn sàng</small></div><div class=queue-vs-mark>VS</div><div class=queue-fighter><span class=qf-avatar>'+(op?avatar(op.presence.avImg,op.presence.av||'🧙'):'❔')+'</span><b>'+(op?pEsc(op.presence.nick||'Đối thủ'):'Đang đồng bộ…')+'</b><small>'+(op?((+op.presence.rp||1000)+' điểm · Đã vào phòng'):'Đang chờ tín hiệu từ đối thủ')+'</small></div>';
