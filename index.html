@@ -1607,16 +1607,32 @@ function onlineScr(){mmStop(true);const t=tierR(S.rk.rp);app.innerHTML=H()+`<but
 function lbScr(){if(!ON.db)return onlineScr();app.innerHTML=H()+`<button class=l onclick=onlineScr()>← Quay lại</button><div class=c><h2>🏆 Bảng xếp hạng online</h2><p id=lb class=mu>Đang tải…</p></div>`;
 ON.db.collection('rank').orderBy('rp','desc').limit(30).get().then(s=>{const e=document.querySelector('#lb');if(!e)return;const L=s.docs.map(d=>Object.assign({id:d.id},d.data()));e.className='';e.innerHTML=L.length?L.map((x,i)=>{const t=tierR(+x.rp||0);return`<div class=row><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${esc(x.av||'🧙')} <b>${esc(x.nick||'Người chơi')}</b>${x.id==ON.uid?' (bạn)':''}<br><small class=mu>Lv ${+x.lv||1} · ${+x.w||0}T/${+x.l||0}B · tháp ${+x.tw||0}</small></span><b style='color:${t[2]}'>${t[0]} · ${+x.rp||0}</b></div>`}).join(''):'Chưa có ai trên bảng. Hãy là người đầu tiên!'}).catch(()=>{const e=document.querySelector('#lb');if(e)e.textContent='Không tải được bảng xếp hạng.'});if(ON.uid)pushRank()}
 const myPeer=r=>{const p=r.peers().find(x=>x.isMe);return p&&p.peer};
+let _mmAvatarCache='';
+async function mmAvatarThumb(){
+ if(!S.avImg||typeof S.avImg!=='string'||!S.avImg.startsWith('data:image/'))return '';
+ if(_mmAvatarCache)return _mmAvatarCache;
+ try{
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=S.avImg});
+  const c=document.createElement('canvas'),scale=Math.min(1,96/Math.max(img.width,img.height));
+  c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
+  const ctx=c.getContext('2d');if(!ctx)return '';
+  ctx.drawImage(img,0,0,c.width,c.height);
+  _mmAvatarCache=c.toDataURL('image/jpeg',.58);
+  return _mmAvatarCache;
+ }catch(e){console.warn('Không tạo được avatar online:',e);return ''}
+}
 function mmStop(quiet){clearInterval(ON.iv);try{ON.unP&&ON.unP();ON.unM&&ON.unM()}catch(e){}ON.unP=ON.unM=null;if(ON.room&&ON.st=='q')ON.room.presence({q:null}).catch(()=>{});ON.st='idle'}
-function mmStart(){if(!ON.ready)return;mmStop(true);ON.st='q';ON.t0=Date.now();ON.inv=0;ON.unM=ON.room.on('mm',mmInvite);ON.unP=ON.room.onPeers(()=>mmScan());ON.iv=setInterval(mmScan,1500);
-ON.room.presence({q:1,rp:S.rk.rp,nick:String(S.nm||'').slice(0,16),av:S.av||'🧙'}).catch(()=>{});
+async function mmStart(){if(!ON.ready)return;mmStop(true);ON.st='q';ON.t0=Date.now();ON.inv=0;ON.unM=ON.room.on('mm',mmInvite);ON.unP=ON.room.onPeers(()=>mmScan());ON.iv=setInterval(mmScan,1500);
+const avImg=await mmAvatarThumb();if(ON.st!=='q')return;
+ON.room.presence({q:1,rp:S.rk.rp,nick:String(S.nm||'').slice(0,16),av:S.av||'🧙',avImg}).catch(()=>{});
 app.innerHTML=H()+`<div class=c><h2>🔍 Đang tìm đối thủ…</h2><p id=mmc class=mu>Đang chờ người chơi khác vào hàng đợi.</p><p class=mu>Bạn có thể để trang này mở. Khi có người đang tìm trận, hai bạn sẽ được ghép tự động.</p><button onclick=onlineScr()>Hủy tìm trận</button></div>`;mmScan()}
 function mmScan(){if(ON.st!='q')return;const me=myPeer(ON.room),L=ON.room.peers().filter(p=>!p.isMe&&p.by!==ON.uid&&p.presence&&p.presence.q===1),e=document.querySelector('#mmc');if(e)e.textContent=L.length?'Đã thấy '+L.length+' người đang tìm trận…':'Đang chờ người chơi khác vào hàng đợi. Đã chờ '+Math.round((Date.now()-ON.t0)/1000)+' giây.';
 if(!me||!L.length)return;L.sort((a,b)=>Math.abs((a.presence.rp||1000)-S.rk.rp)-Math.abs((b.presence.rp||1000)-S.rk.rp));const o=L[0];
 if(me<o.peer&&Date.now()-ON.inv>8000){ON.inv=Date.now();const m='m'+Math.random().toString(36).slice(2,9);ON.room.emit('mm',{to:o.peer,m}).catch(()=>{});mmJoin(m,o)}}
 function mmInvite(msg){if(ON.st!='q'||msg.isMe)return;const d=msg.data||{};if(d.to&&d.to===myPeer(ON.room)&&typeof d.m=='string'&&/^m[a-z0-9]{3,12}$/.test(d.m))mmJoin(d.m,ON.room.peers().find(p=>p.peer===msg.peer)||{})}
 async function mmJoin(m,o){if(ON.st!='q')return;mmStop(true);ON.st='match';try{ON.room.presence({q:null}).catch(()=>{});const nr=await ON.room.join('m-'+m);OM={m,nr,state:'wait',t0:Date.now(),i:0,sc:0,ok:[],gv:[],fin:false};
-nr.on('fin',msg=>{if(OM&&!msg.isMe){OM.opDone=+((msg.data||{}).sc)||0;if(OM.state=='wend')mtResult(false,OM.opDone)}});nr.presence({rdy:1,nick:String(S.nm||'').slice(0,16),av:S.av||'🧙',rp:S.rk.rp,i:0,sc:0,done:0}).catch(()=>{});mtSet(m);
+nr.on('fin',msg=>{if(OM&&!msg.isMe){OM.opDone=+((msg.data||{}).sc)||0;if(OM.state=='wend')mtResult(false,OM.opDone)}});const avImg=await mmAvatarThumb();nr.presence({rdy:1,nick:String(S.nm||'').slice(0,16),av:S.av||'🧙',avImg,rp:S.rk.rp,i:0,sc:0,done:0}).catch(()=>{});mtSet(m);
 app.innerHTML=H()+`<div class=c><h2>⚔️ Đã ghép trận!</h2><p id=mtm class=mu>Đang kết nối đối thủ vào phòng…</p><p class=mu>Đang xác nhận cả hai người chơi đã vào cùng một phòng đấu.</p><button class=b onclick="cancelMatchedWait()">Hủy và quay lại Đấu rank</button></div>`;OM.iv=setInterval(mtTick,500)}catch(e){mtAbort('Không vào được phòng đấu.')}}
 function mtSet(m){const r=rngS('rk',m),pool=Q.filter(q=>q.st=='v'&&!q.fam&&['c','f'].includes(kd(q))),by={};pool.forEach(q=>(by[q[0]]=by[q[0]]||[]).push(q));const qs=[],s0=Math.floor(r()*SJ.length);let g=0;
 while(qs.length<10&&g++<300){const a=by[(s0+qs.length+g)%SJ.length]||[];if(!a.length)continue;const want=qs.length%5<2?'c':'f',b=a.filter(x=>kd(x)==want),aa=b.length?b:a,q=aa[Math.floor(r()*aa.length)];if(!qs.includes(q))qs.push(q)}
