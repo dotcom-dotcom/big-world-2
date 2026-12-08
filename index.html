@@ -1607,10 +1607,10 @@ function onlineScr(){mmStop(true);const t=tierR(S.rk.rp);app.innerHTML=H()+`<but
 function lbScr(){if(!ON.db)return onlineScr();app.innerHTML=H()+`<button class=l onclick=onlineScr()>← Quay lại</button><div class=c><h2>🏆 Bảng xếp hạng online</h2><p id=lb class=mu>Đang tải…</p></div>`;
 ON.db.collection('rank').orderBy('rp','desc').limit(30).get().then(s=>{const e=document.querySelector('#lb');if(!e)return;const L=s.docs.map(d=>Object.assign({id:d.id},d.data()));e.className='';e.innerHTML=L.length?L.map((x,i)=>{const t=tierR(+x.rp||0);return`<div class=row><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${esc(x.av||'🧙')} <b>${esc(x.nick||'Người chơi')}</b>${x.id==ON.uid?' (bạn)':''}<br><small class=mu>Lv ${+x.lv||1} · ${+x.w||0}T/${+x.l||0}B · tháp ${+x.tw||0}</small></span><b style='color:${t[2]}'>${t[0]} · ${+x.rp||0}</b></div>`}).join(''):'Chưa có ai trên bảng. Hãy là người đầu tiên!'}).catch(()=>{const e=document.querySelector('#lb');if(e)e.textContent='Không tải được bảng xếp hạng.'});if(ON.uid)pushRank()}
 const myPeer=r=>{const p=r.peers().find(x=>x.isMe);return p&&p.peer};
-let _mmAvatarCache='';
+let _mmAvatarCache='',_mmAvatarSource='';
 async function mmAvatarThumb(){
  if(!S.avImg||typeof S.avImg!=='string'||!S.avImg.startsWith('data:image/'))return '';
- if(_mmAvatarCache)return _mmAvatarCache;
+ if(_mmAvatarCache&&_mmAvatarSource===S.avImg)return _mmAvatarCache;
  try{
   const img=new Image();
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=S.avImg});
@@ -1618,7 +1618,7 @@ async function mmAvatarThumb(){
   c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
   const ctx=c.getContext('2d');if(!ctx)return '';
   ctx.drawImage(img,0,0,c.width,c.height);
-  _mmAvatarCache=c.toDataURL('image/jpeg',.58);
+  _mmAvatarCache=c.toDataURL('image/jpeg',.58);_mmAvatarSource=S.avImg;
   return _mmAvatarCache;
  }catch(e){console.warn('Không tạo được avatar online:',e);return ''}
 }
