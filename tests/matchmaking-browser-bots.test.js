@@ -80,7 +80,8 @@ async function waitForResult(page) {
   }, null, { timeout: 45000 });
 }
 
-// Full browser test deliberately exercises the real client scripts, not a mocked matchmaking state. Runner pinned to Ubuntu 24.04 for Playwright Chromium support.\nasync function main() {
+// Full browser test deliberately exercises the real client scripts, not a mocked matchmaking state. Runner pinned to Ubuntu 24.04 for Playwright Chromium support.
+async function main() {
   let browser;
   const clients = [];
   try {
