@@ -55,7 +55,7 @@ async function createRoom(host, guests) {
     }, code);
     await guest.page.waitForFunction(() => PARTY && PARTY.state === 'lobby', null, { timeout: 10000 });
   }
-  await Promise.all([host, ...guests].map(c => c.page.waitForFunction(() => PARTY && PARTY.room.peers().length === guestsCount, { timeout: 10000 }).catch(() => {})));
+  await host.page.waitForFunction(n => PARTY && PARTY.room.peers().length === n, guests.length + 1, { timeout: 10000 });
   return code;
 }
 async function runPartyMode(clients, mode) {
