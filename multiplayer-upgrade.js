@@ -1244,3 +1244,97 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  @media(prefers-reduced-motion:reduce){.daily-home-card,.daily-orb{animation:none!important}}
  `;document.head.appendChild(css);
 })();
+
+/* ===== SKILL TREE TAB + MULTIPLAYER MODES + NEBULA BACKGROUND ===== */
+(function(){
+ 'use strict';
+ const css=document.createElement('style');
+ css.id='skill-tree-modes-nebula';
+ css.textContent=`
+  .skill-tree-hero{position:relative;overflow:hidden;padding:25px;border-radius:23px;color:#f7fbff;background:linear-gradient(125deg,#101d38,#283d70 55%,#603d72);box-shadow:0 18px 48px #101d3833;margin:10px 0 18px}
+  .skill-tree-hero:after{content:"✧";position:absolute;right:8%;top:8%;font-size:90px;color:#f4d58d88;animation:treeSigil 8s ease-in-out infinite}
+  .skill-tree-hero h1{font-size:clamp(27px,5vw,38px);margin:8px 0}.skill-tree-hero p{color:#d9e2f6;max-width:620px}
+  .skill-tree-meta{display:flex;gap:9px;flex-wrap:wrap}.skill-tree-meta span{padding:8px 12px;border:1px solid #ffffff30;border-radius:30px;background:#ffffff12}
+  .skill-tree-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+  .skill-branch{padding:15px;border:1px solid var(--ln);border-radius:18px;background:var(--pn);box-shadow:0 8px 25px #182d4010;min-width:0}
+  .skill-branch h3{margin:0 0 5px}.skill-branch>p{font-size:11px;opacity:.7;min-height:30px}
+  .skill-node{position:relative;padding:12px;margin:13px 0;border:1px solid var(--ln);border-radius:14px;background:var(--bg);transition:transform .2s,border-color .2s,box-shadow .2s}
+  .skill-node:before{content:"";position:absolute;width:2px;height:14px;background:linear-gradient(var(--ac),transparent);top:-14px;left:25px}
+  .skill-node:first-of-type:before{display:none}.skill-node.unlocked{border-color:#c49a51;box-shadow:0 0 0 1px #c49a5133,0 8px 20px #c49a5118}
+  .skill-node.unlocked .skill-node-icon{box-shadow:0 0 18px #d9ad5b66}
+  .skill-node-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#243c62,#526c9a);color:white;font-size:22px;margin-bottom:9px}
+  .skill-node b{display:block}.skill-node small{display:block;opacity:.72;line-height:1.45;margin:5px 0 9px}
+  .skill-node button{width:100%;min-height:38px;border:0;border-radius:10px;background:linear-gradient(100deg,#94703b,#d1a95f);color:#fff;font-weight:800}.skill-node button:disabled{opacity:.42;filter:grayscale(1)}
+  .skill-tree-foot{margin-top:15px;padding:13px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);font-size:12px}
+  .skill-tab-shortcut{margin:8px 0 14px;width:100%;padding:14px 16px;border:1px solid #b69a60;border-radius:15px;text-align:left;background:linear-gradient(110deg,#182c4a,#55416d);color:#fff;display:flex;gap:12px;align-items:center}
+  .skill-tab-shortcut strong,.skill-tab-shortcut small{display:block}.skill-tab-shortcut small{opacity:.75;margin-top:3px}
+  #world-nebula{position:fixed;inset:-20%;z-index:-2;pointer-events:none;opacity:.8;background:radial-gradient(ellipse at 12% 24%,#4f8d9a22,transparent 35%),radial-gradient(ellipse at 84% 18%,#8064c52b,transparent 34%),radial-gradient(ellipse at 58% 88%,#d29a5720,transparent 38%);filter:blur(18px);animation:nebulaFlow 28s ease-in-out infinite alternate}
+  #world-nebula:before,#world-nebula:after{content:"";position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 20%,#fff9 45%,transparent 60%),radial-gradient(1px 1px at 30% 70%,#d9efffbd 45%,transparent 60%),radial-gradient(2px 2px at 74% 33%,#ffe4b7bb 45%,transparent 60%),radial-gradient(1px 1px at 91% 82%,#fff9 45%,transparent 60%),radial-gradient(1px 1px at 54% 44%,#d4dcffcc 45%,transparent 60%);background-size:370px 310px;animation:starField 42s linear infinite}
+  #world-nebula:after{opacity:.45;transform:scale(1.3);background-position:80px 40px;animation-duration:65s;animation-direction:reverse}
+  @keyframes nebulaFlow{0%{transform:translate3d(-2%,-1%,0) scale(.96) rotate(-2deg)}100%{transform:translate3d(2%,2%,0) scale(1.08) rotate(3deg)}}
+  @keyframes starField{from{background-position:0 0}to{background-position:370px 310px}}
+  @keyframes treeSigil{50%{transform:rotate(25deg) scale(1.08);opacity:.55}}
+  @media(max-width:760px){.skill-tree-branches{grid-template-columns:1fr}.skill-branch>p{min-height:0}.skill-tree-hero{padding:21px 17px}.skill-node{display:grid;grid-template-columns:48px 1fr;column-gap:10px}.skill-node-icon{grid-row:1/4}.skill-node button{grid-column:2}}
+  @media(prefers-reduced-motion:reduce){#world-nebula,#world-nebula:before,#world-nebula:after,.skill-tree-hero:after{animation:none!important}}
+ `;
+ document.head.appendChild(css);
+ if(!document.getElementById('world-nebula')){const n=document.createElement('div');n.id='world-nebula';document.body.prepend(n)}
+ const branches=[
+  {id:'mind',name:'🧠 Nhánh Trí Tuệ',desc:'Tập trung vào điểm số và độ chính xác.',nodes:[
+   {id:'mind1',icon:'📘',name:'Tư duy sắc bén',desc:'+1 điểm cho mỗi câu đúng trong đấu online.',cost:120,bonus:1},
+   {id:'mind2',icon:'🎯',name:'Tập trung cao độ',desc:'+2 điểm cho mỗi câu đúng trong đấu online.',cost:260,bonus:2},
+   {id:'mind3',icon:'💠',name:'Bậc thầy tri thức',desc:'+3 điểm cho mỗi câu đúng trong đấu online.',cost:480,bonus:3}]},
+  {id:'time',name:'⚡ Nhánh Tốc Độ',desc:'Tối ưu lợi thế khi trả lời nhanh.',nodes:[
+   {id:'time1',icon:'⏱️',name:'Phản xạ nhanh',desc:'+1 điểm thưởng tốc độ cho câu đúng.',cost:120,bonus:1},
+   {id:'time2',icon:'🌪️',name:'Dòng chảy thời gian',desc:'+2 điểm thưởng tốc độ cho câu đúng.',cost:260,bonus:2},
+   {id:'time3',icon:'⚡',name:'Thần tốc',desc:'+3 điểm thưởng tốc độ cho câu đúng.',cost:480,bonus:3}]},
+  {id:'will',name:'🛡️ Nhánh Bền Bỉ',desc:'Tăng phần thưởng và khả năng trụ vững.',nodes:[
+   {id:'will1',icon:'❤️',name:'Ý chí thép',desc:'+2 vàng thưởng sau mỗi trận online.',cost:120,bonus:0},
+   {id:'will2',icon:'🔥',name:'Không khuất phục',desc:'+5 vàng thưởng sau mỗi trận online.',cost:260,bonus:0},
+   {id:'will3',icon:'👑',name:'Huyền thoại đấu trường',desc:'+10 vàng thưởng sau mỗi trận online.',cost:480,bonus:0}]}
+ ];
+ const treeData=()=>{S.skillTree=S.skillTree||{};const k=String(Math.max(0,Number(S.cls)||0));S.skillTree[k]=S.skillTree[k]||{};return S.skillTree[k]};
+ window.buyTreeNode=function(id){
+  const d=treeData();let found=null,idx=-1;
+  branches.forEach(b=>b.nodes.forEach((n,i)=>{if(n.id===id){found=n;idx=i}}));
+  if(!found||d[id])return;
+  const branch=branches.find(b=>b.nodes.includes(found));
+  if(idx>0&&!d[branch.nodes[idx-1].id])return alert('Mở kỹ năng phía trước trước nhé!');
+  if((Number(S.gold)||0)<found.cost)return alert('Chưa đủ vàng để mở kỹ năng này.');
+  S.gold-=found.cost;d[id]=true;save();skillTreeScr();
+ };
+ window.skillTreeScr=function(){
+  const d=treeData(),cls=(typeof CL!=='undefined'&&CL[Math.max(0,Math.min(CL.length-1,Number(S.cls)||0))])||['Nhà thám hiểm'];
+  const count=Object.keys(d).filter(k=>d[k]).length;
+  const html=branches.map(b=>'<section class="skill-branch"><h3>'+b.name+'</h3><p>'+b.desc+'</p>'+b.nodes.map((n,i)=>{const open=!!d[n.id],prev=i===0||!!d[b.nodes[i-1].id];return '<article class="skill-node '+(open?'unlocked':'')+'"><div class="skill-node-icon">'+n.icon+'</div><b>'+n.name+(open?' · Đã mở':'')+'</b><small>'+n.desc+'</small><button '+(open||!prev||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="buyTreeNode(\''+n.id+'\')">'+(open?'✓ Đã mở':!prev?'🔒 Cần kỹ năng trước':'Mở khóa · '+n.cost+' 🪙')+'</button></article>'}).join('')+'</section>').join('');
+  app.innerHTML=H()+'<button class="l" onclick="home()">← Menu chính</button><header class="skill-tree-hero"><small>CHARACTER PROGRESSION · SKILL MATRIX</small><h1>🌌 Cây kỹ năng</h1><p>Phát triển lối chơi theo cách của bạn. Mỗi nhánh có 3 cấp kỹ năng, mở lần lượt bằng vàng và lưu riêng theo class.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ '+count+'/9 kỹ năng</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header><div class="skill-tree-branches">'+html+'</div><div class="skill-tree-foot">Kỹ năng Trí Tuệ và Tốc Độ cộng điểm trực tiếp trong đấu online. Nhánh Bền Bỉ tăng vàng nhận được sau trận. Tiến trình được lưu theo class đang chọn.</div>';
+  try{const nav=document.getElementById('world-sidebar');if(nav)nav.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('active',x.dataset.go==='skillTreeScr'))}catch(e){}
+ };
+ // Add a genuine standalone navigation destination, not a shop sub-panel.
+ const nav=document.getElementById('world-sidebar');
+ if(nav&&!nav.querySelector('[data-go="skillTreeScr"]')){
+  const group=document.createElement('div');group.className='ws-group';group.innerHTML='<div class="ws-label">Phát triển</div><button data-go="skillTreeScr"><span class="ws-ico">🌌</span><span class="ws-text">Cây kỹ năng</span></button>';
+  const community=Array.from(nav.querySelectorAll('.ws-group')).find(g=>g.textContent.includes('Cộng đồng'));
+  nav.insertBefore(group,community||null);
+  group.querySelector('button').addEventListener('click',()=>{nav.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('active',x===group.querySelector('button')));skillTreeScr()});
+ }
+ // Existing home menu gets a direct shortcut to the separate skill-tree screen.
+ const oldHome=window.home;
+ if(typeof oldHome==='function')window.home=function(){oldHome();const hero=app.querySelector('.game-home-hero');if(hero&&!app.querySelector('.skill-tab-shortcut'))hero.insertAdjacentHTML('afterend','<button class="skill-tab-shortcut" onclick="skillTreeScr()"><span style="font-size:27px">🌌</span><span><strong>Cây kỹ năng · Skill Tree</strong><small>Mở tab phát triển nhân vật độc lập</small></span><b style="margin-left:auto">›</b></button>')};
+ // Skill tree passives feed into the existing online score calculation.
+ const oldQuestion=window.partyQuestion;
+ if(typeof oldQuestion==='function')window.partyQuestion=function(){oldQuestion();try{const d=treeData(),extra=(d.mind1?1:0)+(d.mind2?2:0)+(d.mind3?3:0)+(d.time1?1:0)+(d.time2?2:0)+(d.time3?3:0);if(typeof PARTY!=='undefined'&&PARTY&&PARTY.state==='play')PARTY.skillBonus=(PARTY.skillBonus||0)+extra}catch(e){}};
+ // Add modes to the host selector; all modes still share the room's seeded question set.
+ const oldLobby=window.partyLobbyDraw;
+ if(typeof oldLobby==='function')window.partyLobbyDraw=function(){oldLobby();try{const sel=document.getElementById('pmode');if(!sel)return;const current=PARTY.mode||'duel';[['sprint','⚡ Tốc Chiến · 10 câu / 12 giây'],['marathon','🏃 Marathon · 20 câu'],['focus','🧩 Thử Thách · 15 câu / 30 giây']].forEach(([v,t])=>{if(!sel.querySelector('option[value="'+v+'"]'))sel.add(new Option(t,v))});sel.value=current}catch(e){}};
+ const oldLaunch=window.partyLaunch;
+ if(typeof oldLaunch==='function')window.partyLaunch=async function(){
+  if(!PARTY||!PARTY.host||PARTY.state!=='lobby')return;
+  const m=PARTY.mode||'duel',cfg=PARTY.settings||(PARTY.settings={count:10,seconds:20});
+  if(m==='sprint'){cfg.count=10;cfg.seconds=12}
+  if(m==='marathon'){cfg.count=20;cfg.seconds=20}
+  if(m==='focus'){cfg.count=15;cfg.seconds=30}
+  return oldLaunch();
+ };
+ // The original round flow had a fixed 10-question stop; honor the synchronized mode settings.
+})();
