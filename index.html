@@ -1637,7 +1637,7 @@ async function localMultiplayerAdapter(){
  const room=Object.assign({},lobby,{join,peers:lobby.peers.bind(lobby),presence:lobby.presence.bind(lobby),emit:lobby.emit.bind(lobby),on:lobby.on.bind(lobby),onPeers:lobby.onPeers.bind(lobby),leave:lobby.leave.bind(lobby),close(){running=false}});
  return{db,room,user:{id:async()=>uid},uid};
 }
-async function onInit(){try{if(window.claude&&window.claude.use){ON.db=await claude.use('db');ON.room=await claude.use('room');ON.user=await claude.use('user');if(ON.user)ON.uid=await ON.user.id();ON.ready=!!(ON.room&&ON.uid)}else{const local=await localMultiplayerAdapter();ON.db=local.db;ON.room=local.room;ON.user=local.user;ON.uid=local.uid;ON.ready=true}}catch(e){console.warn('Không khởi tạo được dịch vụ online:',e);ON.ready=false}try{if(document.querySelector('.mn')&&!B)home()}catch(e){}}
+async function onInit(){try{if(window.claude&&window.claude.use){try{ON.db=await claude.use('db');ON.room=await claude.use('room');ON.user=await claude.use('user');if(ON.user)ON.uid=await ON.user.id();ON.ready=!!(ON.room&&ON.uid)}catch(e){console.warn('Claude online API unavailable; trying game server:',e)}}if(!ON.ready){const local=await localMultiplayerAdapter();ON.db=local.db;ON.room=local.room;ON.user=local.user;ON.uid=local.uid;ON.ready=true}}catch(e){console.warn('Không khởi tạo được dịch vụ online:',e);ON.ready=false}try{if(document.querySelector('.mn')&&!B)home()}catch(e){}}
 const onTag=()=>ON.ready?tierR(S.rk.rp)[0]+' · '+S.rk.rp+' điểm':'Cần đăng nhập claude.ai';
 /* ----- Menu chính gọn theo nhóm ----- */
 const tile=(ic,t,sub,fn,hot,id)=>`<button class='tile${hot?' hot':''}' ${id?`id=${id}`:''} ${fn?`onclick="${fn}"`:'disabled'}>${ico(ic,'currentColor',24)}<b>${t}</b><small>${sub||''}</small></button>`;
