@@ -76,7 +76,7 @@ async function runPartyMode(clients, mode) {
           if (PARTY) PARTY.__botBusy = false;
           console.error('PARTY AUTO ANSWER BOT:', e);
         }
-      }, 100);
+      }, 700);
     });
   }
   await Promise.all(clients.map(c => c.page.waitForFunction(() => {
