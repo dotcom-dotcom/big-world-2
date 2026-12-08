@@ -1291,9 +1291,22 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
   .unified-skill-detail h3{margin:4px 0;font-size:19px}.unified-skill-detail p{margin:6px 0;font-size:12px;color:#c1cde0}.unified-skill-detail small{color:#a9bad4}
   .unified-skill-detail button{min-width:145px;padding:11px;border:0;border-radius:10px;background:linear-gradient(100deg,#94703b,#d1a95f);color:white;font-weight:800}.unified-skill-detail button:disabled{opacity:.42;filter:grayscale(1)}
   @media(max-width:760px){.unified-seven-tree{padding:10px 0}.unified-seven-head span{font-size:15px}.unified-seven-head>div{font-size:6px}.unified-skill-detail{align-items:stretch;flex-direction:column}.unified-skill-detail button{width:100%}}
+  .character-skill-tree{max-width:100%;overflow:hidden}
+  .skill-map-wrap{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #c7a86b55;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#c5a05c19,transparent 38%),linear-gradient(155deg,#0c1930,#101a2b);padding:24px 12px 30px;scrollbar-color:#9a8055 #14233a;scrollbar-width:thin}
+  .skill-map-svg{display:block;width:100%;min-width:940px;height:auto;overflow:visible}
+  .skill-map-node{cursor:pointer;transition:filter .2s,opacity .2s}.skill-map-node:hover{filter:drop-shadow(0 0 9px #e8c77988)}
+  .skill-map-node.is-selected{filter:drop-shadow(0 0 11px #f5d78b99)}
+  .skill-map-node.is-open circle{filter:drop-shadow(0 0 6px #d8b66b44)}
+  .skill-map-label text{font-family:inherit;letter-spacing:.04em}
+  .skill-map-detail{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:18px 0;padding:20px 22px;border:1px solid #d2b36f77;border-radius:20px;background:linear-gradient(120deg,#172943,#292440);color:#eef4ff;box-shadow:0 12px 30px #07152c30}
+  .skill-map-detail h3{margin:5px 0 7px;font-size:21px}.skill-map-detail p{margin:5px 0;color:#c1cde0;font-size:13px}.skill-map-detail small{color:#a9bad4}.skill-map-detail button{min-width:175px;padding:13px 17px;border:0;border-radius:12px;background:linear-gradient(110deg,#9a743c,#d4b46d);color:#fff;font-weight:900;letter-spacing:.04em}.skill-map-detail button:disabled{opacity:.4;filter:grayscale(1)}
+  .skill-map-root-tag{padding:9px 13px;border:1px solid #d4b46d66;border-radius:20px;color:#f2d99f;font-size:11px;font-weight:800}
+  .skill-map-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:13px 8px;color:var(--mu);font-size:11px}
+  .skill-map-footer{padding:14px 17px;border:1px solid #c6a66b33;border-radius:14px;background:linear-gradient(120deg,#182941,#172136);color:#afbdd2;font-size:12px;line-height:1.6}
+  @media(max-width:680px){.skill-map-wrap{padding:18px 6px}.skill-map-svg{min-width:900px}.skill-map-detail{align-items:stretch;flex-direction:column;padding:17px}.skill-map-detail button{width:100%}.skill-map-legend{gap:9px;font-size:10px}}
   .character-skill-tree{margin:18px 0 28px;scroll-margin-top:18px}.character-skill-tree .skill-tree-hero{border:1px solid #9bb7ee44;background:radial-gradient(circle at 90% 10%,#9c78df55,transparent 28%),linear-gradient(125deg,#09172e,#1b3761 52%,#472b65)}
   .character-skill-tree .skill-tree-hero h2{font-size:clamp(24px,4vw,34px);margin:7px 0;color:#fff;letter-spacing:.04em}
-  .character-skill-tree .skill-tree-branches{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+  .character-skill-tree .skill-tree-branches{grid-template-columns:1fr;gap:15px;display:none}
   .character-skill-tree .skill-branch{position:relative;overflow:hidden;background:linear-gradient(160deg,#182b49,#111d32);border:1px solid #9bb7ee38;color:#edf4ff;box-shadow:0 12px 30px #06122655}
   .skill-branch-head{display:flex;align-items:center;gap:10px}.skill-branch-emblem{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#456a9e,#273b65);font-size:25px;box-shadow:inset 0 1px #ffffff44,0 5px 15px #0004}
   .branch-time .skill-branch-emblem{background:linear-gradient(145deg,#9a713a,#583e79)}.branch-will .skill-branch-emblem{background:linear-gradient(145deg,#39806c,#23465c)}
@@ -1354,22 +1367,57 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
  };
  window.renderCharacterSkillTree=function(){
   const d=treeData(),cls=(typeof CL!=='undefined'&&CL[Math.max(0,Math.min(CL.length-1,Number(S.cls)||0))])||['Nhà thám hiểm'];
-  const count=Object.keys(d).filter(k=>d[k]).length;
-  const core=(typeof SK!=='undefined'?SK:[]).map((k,i)=>{
-   const lv=Number(S.sk&&S.sk[i]||0),cost=30*(lv+1)*(lv+1),locked=S.lv<k[3],max=lv>=k[2];
-   return '<article class="skill-core-node '+(lv?'unlocked':'')+'"><div class="skill-core-icon">'+['⚔️','🛡️','💰','💚'][i]+'</div><div class="skill-node-copy"><b>'+k[0]+'</b><small>'+k[1]+'</small><small class="skill-core-level">Cấp '+lv+'/'+k[2]+(locked?' · Yêu cầu Lv '+k[3]:'')+'</small></div><span class="skill-node-tier">CORE</span><button '+(locked||max||Number(S.gold||0)<cost?'disabled':'')+' onclick="up('+i+')">'+(max?'Tối đa':locked?'🔒 Chưa đủ cấp':'Nâng · '+cost+' 🪙')+'</button></article>';
-  }).join('');
-  const html=branches.map((b,bi)=>'<section class="skill-branch branch-'+b.id+'"><div class="skill-branch-head"><span class="skill-branch-emblem">'+['🧠','⚡','🛡️'][bi]+'</span><div><h3>'+b.name+'</h3><small>'+b.tag+'</small></div><span class="skill-branch-count">'+b.nodes.filter(n=>d[n.id]).length+'/5</span></div><p>'+b.desc+'</p><div class="skill-node-path">'+b.nodes.map((n,i)=>{const open=!!d[n.id],prev=i===0||!!d[b.nodes[i-1].id];return '<article class="skill-node '+(open?'unlocked':'')+' '+(!prev?'locked':'')+'"><div class="skill-node-icon">'+n.icon+'</div><div class="skill-node-copy"><b>'+n.name+(open?' · Đã mở':'')+'</b><small>'+n.desc+'</small></div><span class="skill-node-tier">T'+(i+1)+'</span><button '+(open||!prev||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="buyTreeNode(\''+n.id+'\')">'+(open?'✓ Đã mở':!prev?'🔒 Khóa': 'Mở · '+n.cost+' 🪙')+'</button></article>'}).join('')+'</div></section>').join('');
-  const branchNames=['Tấn công','Phòng thủ','Học thuật','Tài nguyên','May mắn','Chế tạo','Nguyên tố'];
-  const branchColors=['#f07845','#55b6e8','#35c5cf','#b5ca45','#d9ad55','#9b83db','#8793b2'];
-  const branchIcons=['⚔️','🛡️','📚','💎','🍀','⚒️','☯️'];
-  const sx=n=>30+n[7]*61,sy=n=>30+TR.filter(v=>v[7]===n[7]).indexOf(n)*57;
-  let treeEdges='',treeNodes='';
-  TR.forEach(n=>{if(n[5]){const p=TR.find(v=>v[0]===n[5]);if(p)treeEdges+='<line x1="'+sx(p)+'" y1="'+sy(p)+'" x2="'+sx(n)+'" y2="'+sy(n)+'" stroke="'+(Number(S.sx[p[0]]||0)>0?branchColors[p[7]]:'#77839a55')+'" stroke-width="3"/>'}});
-  TR.forEach(n=>{const lv=Number(S.sx[n[0]]||0),prev=!n[5]||Number(S.sx[n[5]]||0)>0,eligible=prev&&Number(S.lv||0)>=n[8],sel=(window.unifiedSelectedSkill||'pw')===n[0];treeNodes+='<g onclick="selectUnifiedSkill(\''+n[0]+'\')" style="cursor:pointer;opacity:'+(lv||eligible?.98:.38)+'"><circle cx="'+sx(n)+'" cy="'+sy(n)+'" r="'+(sel?22:19)+'" fill="#10182d" stroke="'+(sel?'#f4d17d':lv?branchColors[n[7]]:'#77839a')+'" stroke-width="'+(sel?5:3)+'"/><text x="'+sx(n)+'" y="'+(sy(n)+5)+'" text-anchor="middle" font-size="17" fill="'+(lv?branchColors[n[7]]:'#8b96aa')+'">'+(n[3]==='sword'?'⚔':n[3]==='star'?'✦':n[3]==='flame'?'♨':n[3]==='skull'?'☠':n[3]==='heart'?'♥':n[3]==='shield'?'⬟':n[3]==='drop'?'♦':n[3]==='sun'?'☼':n[3]==='bolt'?'ϟ':n[3]==='book'?'▤':n[3]==='gem'?'◆':n[3]==='coin'?'●':n[3]==='rock'?'⬢':'✧')+'</text><text x="'+sx(n)+'" y="'+(sy(n)+34)+'" text-anchor="middle" font-size="9" fill="#b9c5d8">'+lv+'/'+n[4]+'</text></g>'});
-  const selected=TR.find(n=>n[0]===(window.unifiedSelectedSkill||'pw'))||TR[0],sl=Number(S.sx[selected[0]]||0),sc=Math.round(35*(sl+1)*(sl+1)*(1-.05*X('cut'))),sok=(!selected[5]||Number(S.sx[selected[5]]||0)>0)&&Number(S.lv||0)>=selected[8],sf=v=>'+'+(v*selected[9])+selected[10];
-  const seven='<section class="unified-seven-tree"><div class="unified-seven-head">'+branchNames.map((n,i)=>'<div style="color:'+branchColors[i]+'"><span>'+branchIcons[i]+'</span><b>'+n+'</b></div>').join('')+'</div><svg class="unified-seven-svg" viewBox="0 0 430 430">'+treeEdges+treeNodes+'</svg></section><div class="unified-skill-detail"><div><small>'+branchNames[selected[7]]+'</small><h3>'+selected[1]+'</h3><p>'+selected[6]+'</p><p>Hiện tại: <b>'+sf(sl)+'</b> · Sau nâng: <b>'+(sl>=selected[4]?'Tối đa':sf(sl+1))+'</b></p><small>'+(selected[5]?'Cần mở '+TR.find(n=>n[0]===selected[5])[1]+' · ':'')+'Yêu cầu cấp nhân vật '+selected[8]+' · '+sl+'/'+selected[4]+'</small></div><button '+(!sok||sl>=selected[4]||Number(S.gold||0)<sc?'disabled':'')+' onclick="upUnifiedTree(\''+selected[0]+'\')">'+(sl>=selected[4]?'Tối đa':!sok?'🔒 Chưa đủ điều kiện':'Nâng cấp · '+sc+' 🪙')+'</button></div>';
-  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · CHARACTER MASTERY</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một hệ kỹ năng duy nhất: kỹ năng cốt lõi kết nối với ba nhánh phát triển chuyên sâu.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ '+count+'/15 kỹ năng nhánh</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header><section class="skill-core-tree"><div class="skill-core-heading"><span>✦</span><div><b>LÕI SỨC MẠNH</b><small>4 kỹ năng nền tảng · nâng cấp theo cấp nhân vật</small></div></div><div class="skill-core-grid">'+core+'</div><div class="skill-tree-trunk"><i></i><span>CHỌN HƯỚNG PHÁT TRIỂN</span><i></i></div></section><div class="skill-tree-branches">'+seven+'<div class="skill-tree-trunk"><i></i><span>NHÁNH TIẾN HÓA BỔ SUNG</span><i></i></div>'+html+'</div><div class="skill-tree-foot">Đã hợp nhất kỹ năng cốt lõi, toàn bộ 7 nhánh RPG và 15 kỹ năng tiến hóa; tiến trình cũ được giữ nguyên.</div></section>';
+  const colors=['#f07845','#55b6e8','#35c5cf','#b5ca45','#9b83db','#d9ad55','#56b8a8'];
+  const groups=[
+   {id:'atk',name:'TẤN CÔNG',icon:'⚔️',color:colors[0],nodes:TR.filter(n=>n[7]===0).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
+   {id:'def',name:'PHÒNG THỦ',icon:'🛡️',color:colors[1],nodes:TR.filter(n=>n[7]===1).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
+   {id:'study',name:'HỌC THUẬT',icon:'📚',color:colors[2],nodes:TR.filter(n=>n[7]===2).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
+   {id:'resource',name:'TÀI NGUYÊN',icon:'💎',color:colors[3],nodes:TR.filter(n=>n[7]===3).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
+   ...branches.map((b,i)=>({id:b.id,name:b.name.replace(/^🧠 |^⚡ |^🛡️ /,''),icon:['🧠','⚡','🛡️'][i],color:colors[i+4],nodes:b.nodes.map((n,j)=>({...n,kind:'extra',branch:b,index:j}))}))
+  ];
+  const core=(typeof SK!=='undefined'?SK:[]).map((k,i)=>({id:'core'+i,name:k[0],desc:k[1],icon:['⚔️','🛡️','💰','💚'][i],level:Number(S.sk&&S.sk[i]||0),max:k[2],required:k[3],cost:30*(Number(S.sk&&S.sk[i]||0)+1)**2,index:i}));
+  const root={x:550,y:72},coreY=220,branchTop=420,stepY=142,branchXs=groups.map((g,i)=>110+i*147);
+  const selectedId=window.unifiedSelectedSkill||'pw';
+  const selectedGroup=groups.find(g=>g.nodes.some(n=>n.id===selectedId));
+  const selectedNode=selectedGroup&&selectedGroup.nodes.find(n=>n.id===selectedId);
+  let links='',nodes='';
+  const line=(x1,y1,x2,y2,color,active)=>'<path d="M '+x1+' '+y1+' C '+x1+' '+(y1+45)+', '+x2+' '+(y2-45)+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="'+(active?4:2)+'" stroke-linecap="round" opacity="'+(active?'.95':'.32')+'"/>';
+  core.forEach((n,i)=>{
+   const x=190+i*240,y=coreY,lv=n.level,active=lv>0;
+   links+=line(root.x,root.y+29,x,y-27,'#d8bd7b',true);
+   nodes+='<g class="skill-map-node '+(active?'is-open':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="31" fill="#14233c" stroke="'+(selectedId===n.id?'#fff0ae':active?'#e3bd70':'#7e8da8')+'" stroke-width="'+(selectedId===n.id?5:3)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="23">'+n.icon+'</text><text x="'+x+'" y="'+(y+52)+'" text-anchor="middle" font-size="12" fill="#edf3ff">'+n.name+'</text><text x="'+x+'" y="'+(y+69)+'" text-anchor="middle" font-size="10" fill="#b8c6dc">Lv '+lv+'/'+n.max+'</text></g>';
+  });
+  groups.forEach((g,gi)=>{
+   const x=branchXs[gi],headY=branchTop-60;
+   links+=line(root.x,root.y+30,x,headY,g.color,true);
+   nodes+='<g class="skill-map-label"><rect x="'+(x-58)+'" y="'+(headY-24)+'" width="116" height="43" rx="13" fill="#182842" stroke="'+g.color+'" stroke-opacity=".75"/><text x="'+x+'" y="'+(headY+3)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+g.color+'">'+g.icon+' '+g.name+'</text></g>';
+   g.nodes.forEach((n,ni)=>{
+    const y=branchTop+ni*stepY,prev=ni===0?null:g.nodes[ni-1],isOpen=n.kind==='rpg'?Number(S.sx[n.id]||0)>0:!!d[n.id];
+    const canOpen=ni===0?true:(prev.kind==='rpg'?Number(S.sx[prev.id]||0)>0:!!d[prev.id]);
+    const x0=x, y0=ni===0?headY+24:y-stepY+27;
+    const color=g.color;
+    links+=line(x0,y0,x,y-26,color,canOpen||isOpen);
+    nodes+='<g class="skill-map-node '+(isOpen?'is-open':'')+' '+(selectedId===n.id?'is-selected':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+(isOpen?'#1d3048':'#111a2b')+'" stroke="'+(selectedId===n.id?'#fff0ae':isOpen?color:'#66748c')+'" stroke-width="'+(selectedId===n.id?5:3)+'" opacity="'+(canOpen||isOpen?1:.52)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="21" fill="'+(isOpen?color:'#8793a7')+'">'+(n.kind==='extra'?n.icon:(n.icon==='sword'?'⚔':n.icon==='star'?'✦':n.icon==='flame'?'♨':n.icon==='skull'?'☠':n.icon==='heart'?'♥':n.icon==='shield'?'⬟':n.icon==='drop'?'♦':n.icon==='sun'?'☼':n.icon==='bolt'?'ϟ':n.icon==='book'?'▤':n.icon==='gem'?'◆':n.icon==='coin'?'●':n.icon==='rock'?'⬢':'✧'))+'</text><text x="'+x+'" y="'+(y+45)+'" text-anchor="middle" font-size="10" fill="#e7edf7">'+n.name.slice(0,17)+'</text><text x="'+x+'" y="'+(y+61)+'" text-anchor="middle" font-size="9" fill="#aebbd0">'+(n.kind==='rpg'?(Number(S.sx[n.id]||0)+'/'+n.data[4]):(d[n.id]?'ĐÃ MỞ':'T'+(ni+1)))+'</text></g>';
+   });
+  });
+  const rootUnlocked=true;
+  nodes+='<g class="skill-map-root"><circle cx="'+root.x+'" cy="'+root.y+'" r="31" fill="#2b3150" stroke="#f0d28a" stroke-width="4"/><text x="'+root.x+'" y="'+(root.y+7)+'" text-anchor="middle" font-size="24">✦</text><text x="'+root.x+'" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#f3d99f">KHỞI NGUYÊN TRI THỨC</text></g>';
+  const totalExtra=Object.keys(d).filter(k=>d[k]).length,totalRpg=TR.filter(n=>Number(S.sx[n[0]]||0)>0).length,totalCore=core.reduce((a,n)=>a+(n.level>0?1:0),0);
+  let detail='';
+  if(selectedNode&&selectedNode.kind==='rpg'){
+   const n=selectedNode.data,lv=Number(S.sx[n[0]]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut'))),eligible=(!n[5]||Number(S.sx[n[5]]||0)>0)&&Number(S.lv||0)>=n[8],fmt=v=>'+'+(v*n[9])+n[10];
+   detail='<div class="skill-map-detail"><div><small>'+selectedGroup.name+' · KỸ NĂNG RPG</small><h3>'+n[1]+'</h3><p>'+n[6]+'</p><p>Hiện tại <b>'+fmt(lv)+'</b> · Sau nâng <b>'+(lv>=n[4]?'Tối đa':fmt(lv+1))+'</b></p><small>'+ (n[5]?'Cần mở '+(TR.find(v=>v[0]===n[5])||[])[1]+' · ':'')+'Yêu cầu Lv '+n[8]+' · Cấp '+lv+'/'+n[4]+'</small></div><button '+(!eligible||lv>=n[4]||Number(S.gold||0)<cost?'disabled':'')+' onclick="upUnifiedTree(\''+n[0]+'\')">'+(lv>=n[4]?'TỐI ĐA':!eligible?'🔒 Chưa đủ điều kiện':'NÂNG CẤP · '+cost+' 🪙')+'</button></div>';
+  }else if(selectedNode&&selectedNode.kind==='extra'){
+   const n=selectedNode,prev=selectedGroup.nodes[selectedGroup.nodes.indexOf(n)-1],opened=!!d[n.id],eligible=!prev||!!d[prev.id];
+   detail='<div class="skill-map-detail"><div><small>'+selectedGroup.name+' · NHÁNH TIẾN HÓA</small><h3>'+n.icon+' '+n.name+'</h3><p>'+n.desc+'</p><small>'+(prev?'Cần mở '+prev.name+' · ':'Node khởi đầu của nhánh')+' · '+(opened?'Đã khai mở':'Chưa khai mở')+'</small></div><button '+(opened||!eligible||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="buyTreeNode(\''+n.id+'\')">'+(opened?'✓ ĐÃ MỞ':!eligible?'🔒 Khóa': 'MỞ · '+n.cost+' 🪙')+'</button></div>';
+  }else if(selectedId.startsWith('core')){
+   const i=Number(selectedId.slice(4)),n=core[i];
+   if(n)detail='<div class="skill-map-detail"><div><small>LÕI NHÂN VẬT · KỸ NĂNG NỀN TẢNG</small><h3>'+n.icon+' '+n.name+'</h3><p>'+n.desc+'</p><small>Cấp '+n.level+'/'+n.max+' · Yêu cầu nhân vật Lv '+n.required+'</small></div><button '+(S.lv<n.required||n.level>=n.max||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="upUnifiedCore('+i+')">'+(n.level>=n.max?'TỐI ĐA':S.lv<n.required?'🔒 Chưa đủ cấp':'NÂNG CẤP · '+n.cost+' 🪙')+'</button></div>';
+  }else{
+   const n=core[0];detail='<div class="skill-map-detail"><div><small>ĐIỂM KHỞI ĐẦU</small><h3>✦ Mầm tri thức</h3><p>Từ một hạt mầm, mở khóa bốn kỹ năng nền tảng và bảy con đường tiến hóa. Mỗi node sẽ dẫn tới những nâng cấp sâu hơn.</p><small>Chọn một node trên bản đồ để xem điều kiện và nâng cấp.</small></div><span class="skill-map-root-tag">ROOT · 0 VÀNG</span></div>';
+  }
+  const mapHeight=branchTop+5*stepY+90;
+  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và bảy con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header><div class="skill-map-wrap"><svg class="skill-map-svg" viewBox="0 0 1100 '+mapHeight+'" role="img" aria-label="Cây kỹ năng phân nhánh">'+links+nodes+'</svg></div><div class="skill-map-legend"><span>✦ Khởi nguyên</span><span>◉ Đã mở</span><span>○ Chưa mở</span><span>Chọn node để xem nâng cấp</span></div>'+detail+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
  };
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
  window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;char()};
