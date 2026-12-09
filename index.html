@@ -1216,11 +1216,26 @@ const spot=()=>Math.floor(rngS(S.seed,'spot',today())()*SJ.length);
 IT.push(['en','Bình năng lượng','+3 năng lượng ngay lập tức',70,'bolt'],['gm','Bùa may mắn','+20% vàng và EXP đến hết hầm ngục',90,'coin'],['eg','Trứng thú','Ấp ra một thú đồng hành (trùng thì lên cấp)',200,'paw']);
 function stock(){if(S.shopD!=today()){S.shopD=today();S.shopR=0}const r=rngS(S.seed,'shop',today(),S.shopR),pool=IT.filter(t=>!['pk','eg'].includes(t[0])).map(t=>t[0]).sort(()=>r()-.5).slice(0,4),ids=[...pool,'pk','eg'],dc=pool[Math.floor(r()*pool.length)],pct=[15,20,25,30,35,40][Math.floor(r()*6)],px={};ids.forEach(k=>{const b=IT.find(t=>t[0]==k)[3];px[k]=Math.round(b*(.9+.2*r())*(k==dc?1-pct/100:1)/5)*5});
 const rar=r()<.12?2:r()<.4?1:0,L=CD.filter(c=>c[2]==rar),card=L[Math.floor(r()*L.length)];return{ids,dc,pct,px,card,cp:[150,320,700][rar]}}
-function buy(k){const s=stock(),p=s.px[k];if(S.gold<p)return SM='Bạn không đủ vàng.',shop();S.gold-=p;SMC=null;
-if(k=='pk'){const c=rollCard([60,30,10]),t=addCard(c[0]);SMC=c;SM='🎁 Gói thẻ bài mở ra: '+c[1]+' ('+t+')'}else if(k=='eg'){SM='🥚 Trứng nở: '+hatch()}else{S.it[k]=(S.it[k]||0)+1;SM='Đã mua '+IT.find(x=>x[0]==k)[1]+'.'}save();shop()}
+let SHOP_BUYING=false;
+function buy(k){
+ if(SHOP_BUYING)return;
+ const s=stock(),item=IT.find(x=>x[0]===k),p=s.px[k];
+ if(!s.ids.includes(k)||!item||!Number.isSafeInteger(p)||p<=0){SM='Mặt hàng không hợp lệ hoặc đã hết hàng. Hãy tải lại cửa hàng.';shop();return}
+ if(!Number.isFinite(S.gold)||S.gold<p){SM='Bạn không đủ vàng.';shop();return}
+ SHOP_BUYING=true;
+ try{
+  S.gold-=p;SMC=null;
+  if(k==='pk'){const c=rollCard([60,30,10]),t=addCard(c[0]);SMC=c;SM='🎁 Gói thẻ bài mở ra: '+c[1]+' ('+t+')'}
+  else if(k==='eg'){SM='🥚 Trứng nở: '+hatch()}
+  else{S.it[k]=(S.it[k]||0)+1;SM='Đã mua '+item[1]+'.'}
+  save();
+ }catch(e){S.gold+=p;SM='Giao dịch gặp lỗi, vàng đã được hoàn lại.';save()}
+ finally{SHOP_BUYING=false}
+ shop()
+}
 function buyCard(){const s=stock();if(S.gold<s.cp||S.shopC==today()+S.shopR)return;S.gold-=s.cp;S.shopC=today()+S.shopR;SMC=s.card;SM='Thương nhân thẻ bán cho bạn: '+s.card[1]+' ('+addCard(s.card[0])+')';save();shop()}
 function reroll(){if(S.gold<30)return;S.gold-=30;S.shopR++;SM='Cửa hàng đã đổi hàng mới.';SMC=null;save();shop()}
-function shop(){const s=stock(),sold=S.shopC==today()+S.shopR;app.innerHTML=H()+`<button class=l onclick=home()>← Menu</button><div class=c><h2>🛒 Cửa hàng của ${esc(S.nm||'bạn')}</h2><p class=mu>Hàng hóa, giá và giảm giá được tạo riêng cho hồ sơ này và đổi mỗi ngày. Mỗi trận hoặc hầm ngục dùng tối đa 4 vật phẩm.</p><button onclick=reroll() ${S.gold>=30?'':'disabled'}>🔄 Đổi hàng (30 🪙)</button>`+(SM?`<div class='fb g'>${SM}${SMC?`<div style='margin-top:8px'>${cardH(SMC,S.cards[SMC[0]],{})}</div>`:''}</div>`:'')+s.ids.map(k=>{const t=IT.find(x=>x[0]==k);return`<div class=row><span style='display:flex;gap:10px;align-items:center'>${ico(t[4],'var(--ac)',28)}<span><b>${t[1]}</b>${k==s.dc?` <b style="color:var(--rd)">−${s.pct}%</b>`:''}<br><small>${t[2]}</small>${!['pk','eg'].includes(k)?`<br><small class=mu>Đang có: ${S.it[k]||0}</small>`:''}</span></span><button class=b ${S.gold>=s.px[k]?'':'disabled'} onclick="buy('${k}')">${s.px[k]} 🪙</button></div>`}).join('')+`<div class=row><span style='display:flex;gap:10px;align-items:center'>${cardH(s.card,S.cards[s.card[0]]||0,{mini:1})}<span><b>Thương nhân thẻ</b><br><small>Hôm nay bán: ${s.card[1]} (${RAR[s.card[2]][0]})</small></span></span><button class=b ${sold?'disabled':S.gold>=s.cp?'':'disabled'} onclick=buyCard()>${sold?'Đã bán hết':s.cp+' 🪙'}</button></div></div>`}
+function shop(){const s=stock(),sold=S.shopC==today()+S.shopR;app.innerHTML=H()+`<button class=l onclick=home()>← Menu</button><div class=c><h2>🛒 Cửa hàng của ${esc(S.nm||'bạn')}</h2><p class=mu>Hàng hóa, giá và giảm giá được tạo riêng cho hồ sơ này và đổi mỗi ngày. Mỗi trận hoặc hầm ngục dùng tối đa 4 vật phẩm.</p><button onclick=reroll() ${S.gold>=30?'':'disabled'}>🔄 Đổi hàng (30 🪙)</button>`+(SM?`<div class='fb g'>${SM}${SMC?`<div style='margin-top:8px'>${cardH(SMC,S.cards[SMC[0]],{})}</div>`:''}</div>`:'')+s.ids.map(k=>{const t=IT.find(x=>x[0]==k);return`<div class=row><span style='display:flex;gap:10px;align-items:center'>${ico(t[4],'var(--ac)',28)}<span><b>${t[1]}</b>${k==s.dc?` <b style="color:var(--rd)">−${s.pct}%</b>`:''}<br><small>${t[2]}</small>${!['pk','eg'].includes(k)?`<br><small class=mu>Đang có: ${S.it[k]||0}</small>`:''}</span></span><button class=b ${S.gold>=s.px[k]?'':'disabled'} onclick="buy('${k}')" ${S.gold>=s.px[k]?'':'disabled'}>${s.px[k]} 🪙</button></div>`}).join('')+`<div class=row><span style='display:flex;gap:10px;align-items:center'>${cardH(s.card,S.cards[s.card[0]]||0,{mini:1})}<span><b>Thương nhân thẻ</b><br><small>Hôm nay bán: ${s.card[1]} (${RAR[s.card[2]][0]})</small></span></span><button class=b ${sold?'disabled':S.gold>=s.cp?'':'disabled'} onclick=buyCard()>${sold?'Đã bán hết':s.cp+' 🪙'}</button></div></div>`}
 /* ----- Thú đồng hành ----- */
 const PT=[['pa','Cú Tri Thức','+6 giây cho mọi câu hỏi','moon',(b,s)=>{b.tb=(b.tb||0)+6*s}],['pb','Mèo Thần Tài','+10% vàng và EXP','coin',(b,s)=>{b.rw*=1+.10*s}],['pc','Sói Kiên Cường','Nhận ít hơn 8% sát thương','shield',(b,s)=>{b.bD=Math.min(.6,(b.bD||0)+.08*s)}],['pd','Rồng Con','+8% sát thương','flame',(b,s)=>{b.bA=(b.bA||0)+.08*s}]];
 function hatch(){const p=PT[ri(PT.length)];const n=Math.min(3,(S.pets[p[0]]||0)+1);const up=(S.pets[p[0]]||0)>=3;S.pets[p[0]]=n;if(!S.pet)S.pet=p[0];return p[1]+(up?' (đã tối đa, đổi 60 vàng)':n==1?' (thú mới!)':' lên cấp '+n)+(up?(S.gold+=60,''):'')}
