@@ -144,6 +144,7 @@ const LOOK=[
 const look=id=>LOOK.find(x=>x.id===id)||LOOK[0],lookId=()=>look(S.skin).id;
 const owned=id=>id==='base'||(Array.isArray(S.skins)&&S.skins.includes(id));
 const lookStyle=id=>'background:'+look(id).bg+';border:2px solid '+look(id).bd+';box-shadow:0 0 16px '+look(id).bd+'66';
+window.look=look;window.lookStyle=lookStyle; /* bục vinh danh ở khối khác cần dùng */
 window.lookScr=function(){
  S.skins=Array.isArray(S.skins)?S.skins:['base'];
  const avs=AV.map((a,i)=>'<button class="look-pick '+(S.av===a?'chosen':'')+'" onclick="pickLookAvatar('+i+')"><span>'+a+'</span><small>'+(S.av===a?'Đang dùng':'Chọn avatar')+'</small></button>').join('');
@@ -1744,4 +1745,54 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
   box.onchange=()=>{const c=[...box.querySelectorAll('input:checked')].map(e=>e.value);PARTY.subject=c.length?c.join(','):'all'};
   const label=sel.closest('label');label.parentElement.before(box);label.style.display='none';sel.remove();
  };
+})();
+
+/* ===== Phòng riêng: tối đa 20 điểm/câu; phòng chờ không nhấp nháy khi có người vào ===== */
+(function(){
+ const question=partyQuestion;
+ partyQuestion=function(){
+  question();if(!PARTY||PARTY.state!=='play')return;
+  PARTY.skillBonus=0; /* không cộng điểm kỹ năng: ai cũng tối đa 10 đúng + 10 nhanh */
+  app.querySelectorAll('.c p.mu').forEach(p=>{if(/kỹ năng class/i.test(p.textContent))p.remove()});
+ };
+ const css=document.createElement('style');css.textContent='.lobby-still,.lobby-still *,.lobby-still *:before,.lobby-still *:after{animation:none!important;transition:none!important}';
+ document.head.appendChild(css);
+ const draw=partyLobbyDraw;let wait=null,last='';
+ const shown=()=>{const c=app.querySelector('.c');return !!(c&&PARTY&&c.dataset.lobby===PARTY.code)};
+ const sign=()=>JSON.stringify([PARTY.code,PARTY.mode,PARTY.subject,PARTY.settings,PARTY.ready,partyMembers().map(p=>[p.peer,p.presence])]);
+ function paint(){
+  if(!PARTY||PARTY.state!=='lobby')return;
+  const again=shown(),y=window.scrollY;
+  app.classList.toggle('lobby-still',again);
+  draw();
+  const c=app.querySelector('.c');if(c)c.dataset.lobby=PARTY.code;
+  if(again)window.scrollTo(0,y);
+  last=sign();
+ }
+ /* Một người vào phòng gửi vài cập nhật liền nhau: gộp lại và chỉ vẽ một lần. */
+ partyLobbyDraw=function(){
+  if(!PARTY||PARTY.state!=='lobby')return;
+  clearTimeout(wait);
+  if(!shown())return paint();
+  wait=setTimeout(()=>{if(PARTY&&PARTY.state==='lobby'&&shown()&&sign()!==last)paint()},250);
+ };
+ const start=partyStart;
+ partyStart=function(seed,mode,subject,settings){clearTimeout(wait);app.classList.remove('lobby-still');return start(seed,mode,subject,settings)};
+ const leave=partyLeave;
+ partyLeave=function(silent){clearTimeout(wait);app.classList.remove('lobby-still');return leave(silent)};
+})();
+
+/* ===== Ô tiến độ trong phòng: cập nhật trực tiếp; của mình lấy ngay tại máy ===== */
+(function(){
+ function chips(){
+  if(!PARTY||PARTY.state!=='play')return;
+  const box=app.querySelector('.arena-mini');if(!box)return;
+  const n=PARTY.qs.length;
+  box.innerHTML=partyMembers().map(p=>{
+   const i=p.isMe?PARTY.i:Number(p.presence.partyI)||0;
+   return '<span>'+pEsc(p.presence.partyAvatar||p.presence.partyAv||'🧙')+' '+pEsc(p.presence.partyNick||'Người chơi')+' · '+(i>=n?'✓ xong':'câu '+(i+1)+'/'+n)+'</span>';
+  }).join('');
+ }
+ const question=partyQuestion;partyQuestion=function(){question();chips()};
+ const progress=partyProgress;partyProgress=function(){progress();chips()};
 })();
