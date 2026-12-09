@@ -148,11 +148,45 @@ window.look=look;window.lookStyle=lookStyle; /* bục vinh danh ở khối khác
 window.lookScr=function(){
  S.skins=Array.isArray(S.skins)?S.skins:['base'];
  const avs=AV.map((a,i)=>'<button class="look-pick '+(S.av===a?'chosen':'')+'" onclick="pickLookAvatar('+i+')"><span>'+a+'</span><small>'+(S.av===a?'Đang dùng':'Chọn avatar')+'</small></button>').join('');
- const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" onclick="'+(owned(x.id)?'equipLookSkin(\''+x.id+'\')':'buyLookSkin(\''+x.id+'\')')+'">'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
+ const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" '+(owned(x.id)?'onclick="equipLookSkin(\''+x.id+'\')"':'type="button" data-buy-look-skin="'+x.id+'"')+'>'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
  app.innerHTML=H()+'<button class=l onclick="home()">← Menu</button><div class=c><h2>🎭 Ngoại hình nhân vật</h2><p class=mu>Avatar và skin sẽ xuất hiện trong phòng online, đội hình và bảng kết quả.</p><div class=look-preview><div class=look-avatar style="'+lookStyle(lookId())+'"><span>'+pEsc(S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Người chơi')+'</b><small>'+pEsc(className())+' · Lv '+S.lv+'</small></div></div><h3>Avatar</h3><div class=look-grid>'+avs+'</div><h3>Trang phục</h3><div class=look-skins>'+skins+'</div><p class=mu>Vàng: '+S.gold+' 🪙</p></div>';
 };
 window.pickLookAvatar=function(i){if(!Number.isInteger(i)||!AV[i])return;S.av=AV[i];save();lookScr()};
-window.buyLookSkin=function(id){const x=look(id);if(id==='base'||owned(id)||S.gold<x.price)return alert('Không đủ vàng hoặc skin đã sở hữu.');S.gold-=x.price;S.skins=Array.isArray(S.skins)?S.skins:[];S.skins.push(id);S.skin=id;save();lookScr()};
+let lookPurchaseBusy=false;
+window.buyLookSkin=function(id){
+ if(lookPurchaseBusy)return false;
+ const x=LOOK.find(v=>v.id===id);
+ if(!x||id==='base'){alert('Trang phục không hợp lệ.');return false}
+ S.skins=Array.isArray(S.skins)?S.skins:[];
+ if(S.skins.includes(id)){S.skin=id;save();lookScr();return true}
+ const gold=Number(S.gold);
+ if(!Number.isFinite(gold)||gold<x.price){alert('Bạn không đủ vàng để mua trang phục này.');return false}
+ lookPurchaseBusy=true;
+ const oldGold=S.gold,oldSkins=S.skins.slice(),oldSkin=S.skin;
+ try{
+  S.gold=gold-x.price;
+  S.skins=oldSkins.concat(id);
+  S.skin=id;
+  save();
+  lookScr();
+  return true;
+ }catch(err){
+  S.gold=oldGold;S.skins=oldSkins;S.skin=oldSkin;
+  try{save()}catch(_){}
+  alert('Mua trang phục chưa thành công. Dữ liệu đã được hoàn tác, hãy thử lại.');
+  console.error('buyLookSkin failed:',err);
+  return false;
+ }finally{lookPurchaseBusy=false}
+};
+if(!window.__lookBuyClickBound){
+ window.__lookBuyClickBound=true;
+ document.addEventListener('click',function(ev){
+  const btn=ev.target&&ev.target.closest?ev.target.closest('[data-buy-look-skin]'):null;
+  if(!btn)return;
+  ev.preventDefault();ev.stopPropagation();
+  window.buyLookSkin(btn.getAttribute('data-buy-look-skin'));
+ },true);
+}
 window.equipLookSkin=function(id){if(!owned(id))return;S.skin=id;save();lookScr()};
 const cosmeticCss=document.createElement('style');
 cosmeticCss.textContent=`
