@@ -148,7 +148,7 @@ window.look=look;window.lookStyle=lookStyle; /* bục vinh danh ở khối khác
 window.lookScr=function(){
  S.skins=Array.isArray(S.skins)?S.skins:['base'];
  const avs=AV.map((a,i)=>'<button class="look-pick '+(S.av===a?'chosen':'')+'" onclick="pickLookAvatar('+i+')"><span>'+a+'</span><small>'+(S.av===a?'Đang dùng':'Chọn avatar')+'</small></button>').join('');
- const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" '+(owned(x.id)?'onclick="equipLookSkin(\''+x.id+'\')"':'type="button" data-buy-look-skin="'+x.id+'"')+'>'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
+ const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" type="button" '+(owned(x.id)?'onclick="equipLookSkin(\''+x.id+'\')"':'onclick="buyLookSkin(\''+x.id+'\')" data-buy-look-skin="'+x.id+'"')+'>'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
  app.innerHTML=H()+'<button class=l onclick="home()">← Menu</button><div class=c><h2>🎭 Ngoại hình nhân vật</h2><p class=mu>Avatar và skin sẽ xuất hiện trong phòng online, đội hình và bảng kết quả.</p><div class=look-preview><div class=look-avatar style="'+lookStyle(lookId())+'"><span>'+pEsc(S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Người chơi')+'</b><small>'+pEsc(className())+' · Lv '+S.lv+'</small></div></div><h3>Avatar</h3><div class=look-grid>'+avs+'</div><h3>Trang phục</h3><div class=look-skins>'+skins+'</div><p class=mu>Vàng: '+S.gold+' 🪙</p></div>';
 };
 window.pickLookAvatar=function(i){if(!Number.isInteger(i)||!AV[i])return;S.av=AV[i];save();lookScr()};
@@ -180,9 +180,9 @@ window.buyLookSkin=function(id){
 };
 if(!window.__lookBuyClickBound){
  window.__lookBuyClickBound=true;
- document.addEventListener('click',function(ev){
+ document.addEventListener('pointerdown',function(ev){
   const btn=ev.target&&ev.target.closest?ev.target.closest('[data-buy-look-skin]'):null;
-  if(!btn)return;
+  if(!btn||btn.disabled)return;
   ev.preventDefault();ev.stopPropagation();
   window.buyLookSkin(btn.getAttribute('data-buy-look-skin'));
  },true);
@@ -194,7 +194,7 @@ cosmeticCss.textContent=`
 .look-pick{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:13px}
 .look-pick span{font-size:2rem}.look-pick.chosen{outline:3px solid var(--gd);transform:translateY(-2px)}
 .look-skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
-.look-skin{display:flex;flex-direction:column;gap:8px;border-radius:15px;padding:12px;color:white;min-height:120px}
+.look-skin{display:flex;flex-direction:column;gap:8px;border-radius:15px;padding:12px;color:white;min-height:120px;position:relative;z-index:2;pointer-events:auto}.look-skin button{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .look-skin small{color:#f2f4ff}.look-preview{display:flex;justify-content:center;padding:15px}
 .look-avatar{width:130px;min-height:125px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:white;padding:9px;animation:lookFloat 2.5s ease-in-out infinite}
 .look-avatar span{font-size:2.8rem;filter:drop-shadow(0 4px 5px #0008)}
