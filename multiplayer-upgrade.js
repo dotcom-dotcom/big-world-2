@@ -1492,3 +1492,202 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  const syncMotion=()=>{document.documentElement.classList.toggle('world-page-hidden',document.hidden)};
  syncMotion();document.addEventListener('visibilitychange',syncMotion,{passive:true});
 })();
+
+/* ===== Chờ đủ điểm cả phòng + PvP sinh tử (trả lời đúng nhanh hơn thì đánh vào máu đối thủ) ===== */
+(function(){
+ const HP=100,DMG=20;
+ const nameOf=p=>pEsc((p&&p.presence&&p.presence.partyNick)||'Người chơi');
+ const send=d=>PARTY&&PARTY.room.emit('party',d).catch(()=>setTimeout(()=>PARTY&&PARTY.room.emit('party',d).catch(()=>{}),800));
+
+ /* Màn kết quả chỉ chốt khi mọi người trong phòng đã làm xong. */
+ const showResult=partyFinish;
+ partyFinish=function(){
+  const P=PARTY;if(!P)return;clearInterval(P.timer);clearInterval(P.waitIv);P.state='result';
+  P.room.presence({partyScore:P.score,partyI:P.qs.length,partyDone:1,partyRound:P.round}).catch(()=>{});
+  const done=p=>p.presence.partyDone===1&&p.presence.partyRound===P.round;
+  const finish=()=>{clearInterval(P.waitIv);if(PARTY===P&&P.state==='result')showResult()};
+  const tick=()=>{
+   if(PARTY!==P||P.state!=='result')return clearInterval(P.waitIv);
+   const ps=partyMembers();if(ps.every(done))return finish();
+   const list=document.querySelector('#pwait');
+   if(list)list.innerHTML=ps.map(p=>'<div class=row><b>'+nameOf(p)+'</b><span>'+(done(p)?(p.presence.partyScore||0)+' điểm ✓':'đang làm câu '+((p.presence.partyI||0)+1))+'</span></div>').join('');
+  };
+  app.innerHTML=H()+'<div class=c><h2>⏳ Bạn đã xong: '+P.score+' điểm</h2><p class=mu>Đang chờ mọi người làm xong…</p><div id=pwait></div><button id=pnow>Xem điểm ngay</button><button onclick="partyLeave()">Rời phòng</button></div>';
+  document.querySelector('#pnow').onclick=finish;
+  P.waitIv=setInterval(tick,400);tick();
+ };
+
+ /* ----- Chiến đấu trong phòng: 'pvp' (2 người) và 'target' (2–6, chọn mục tiêu) ----- */
+ const FIGHT=['pvp','target'];
+ const alive=()=>Object.keys(PARTY.hp).filter(id=>PARTY.hp[id]>0);
+ const lock=()=>document.querySelectorAll('.o,#panswer,#panswer+button').forEach(b=>b.disabled=true);
+ const note=t=>{const n=document.querySelector('#pvpnote');if(n)n.innerHTML=t};
+ const bar=(label,hp)=>'<div style="margin:8px 0"><b>'+label+': '+hp+' HP</b><div style="height:14px;border-radius:8px;background:#8884;overflow:hidden"><div style="height:100%;width:'+hp+'%;background:'+(hp>40?'#35b46a':'#e0524d')+'"></div></div></div>';
+ const bars=()=>Object.keys(PARTY.hp).map(id=>bar(id===PARTY.me?'❤️ Bạn':'💀 '+PARTY.names[id],PARTY.hp[id])).join('');
+ const redraw=()=>{const h=document.querySelector('#pvphp');if(h)h.innerHTML=bars()};
+ function pvpStart(seed,mode,subject,settings){
+  const P=PARTY,ps=partyMembers();if(ps.length<2)return;
+  P.mode=mode;P.round=seed;P.state='pvp';P.seconds=(settings&&settings.seconds)||20;
+  P.settings={count:30,seconds:P.seconds};P.qs=partyQuestions(seed,subject);P.settings.count=10;
+  if(!P.qs.length){P.state='lobby';return partyLobbyDraw()}
+  P.me=ps.find(p=>p.isMe).peer;P.names={};P.hp={};ps.forEach(p=>{P.names[p.peer]=nameOf(p);P.hp[p.peer]=HP});
+  P.turn=0;P.log={};P.note='Ai trả lời đúng trước sẽ ra đòn!';
+  P.room.presence({partyDone:1,partyRound:seed}).catch(()=>{});
+  clearInterval(P.watch);
+  P.watch=setInterval(()=>{
+   if(PARTY!==P||P.state!=='pvp')return clearInterval(P.watch);
+   const here=new Set(partyMembers().map(p=>p.peer)),gone=alive().filter(id=>!here.has(id));
+   if(!gone.length)return;
+   gone.forEach(id=>P.hp[id]=0);redraw();
+   if(alive().length<2)return pvpEnd('Đối thủ đã rời trận.');
+   pvpResolve();
+  },700);
+  pvpQuestion();
+ }
+ function pvpQuestion(){
+  const P=PARTY;if(!P||P.state!=='pvp')return;
+  const q=P.qs[P.turn%P.qs.length],k=kd(q),out=P.hp[P.me]<=0;P.answered=out;P.locked=false;P.choosing=null;P.t0=Date.now();
+  const a=k==='c'?q[3].map((v,i)=>'<button class=o onclick="pvpAnswer('+i+')">'+pEsc(v)+'</button>').join(''):'<input id=panswer autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')pvpAnswer(this.value)"><button class=b onclick="pvpAnswer(document.querySelector(\'#panswer\').value)">Trả lời</button>';
+  app.innerHTML=H()+'<div class=c><div id=pvphp>'+bars()+'</div><p class=mu id=pvpnote>'+(out?'Bạn đã gục, đang xem trận đấu.':P.note)+'</p><div class=row><small>'+pEsc(SJ[q[0]][0])+'</small><span>Câu '+(P.turn+1)+' · <span id=ptimer>'+P.seconds+'</span>s</span></div><div class=q>'+pEsc(q[2])+'</div>'+a+'<p><button onclick="partyLeave()">Rời trận</button></p></div>';
+  if(out)lock();
+  clearInterval(P.timer);
+  P.timer=setInterval(()=>{
+   if(PARTY!==P||P.state!=='pvp')return clearInterval(P.timer);
+   const left=P.seconds-(Date.now()-P.t0)/1000,e=document.querySelector('#ptimer');
+   if(e)e.textContent=Math.max(0,Math.ceil(left));
+   if(left<=0)pvpAnswer(null);
+  },200);
+  pvpResolve();
+ }
+ window.pvpAnswer=function(v){
+  const P=PARTY;if(!P||P.state!=='pvp'||P.answered||P.locked)return;
+  P.answered=true;clearInterval(P.timer);
+  const q=P.qs[P.turn%P.qs.length],ok=v!==null&&(kd(q)==='c'?v===q[4]:fz(v,q[4])>=1);
+  lock();note(ok?'✔ Đúng! Đang xem ai nhanh hơn…':'✘ Chưa đúng, chờ người khác…');
+  send({type:'pvp',round:P.round,turn:P.turn,ok});
+ };
+ /* Máy chủ chuyển tin cho mọi người theo cùng một thứ tự, nên các máy tính ra cùng một kết quả. */
+ function pvpResolve(){
+  const P=PARTY;if(!P||P.state!=='pvp'||P.locked)return;
+  const L=P.log[P.turn]||[],live=alive(),first=L.find(x=>x.ok&&live.includes(x.peer));
+  if(!first){
+   if(!live.every(id=>L.some(x=>x.peer===id&&'ok' in x)))return;
+   return pvpNext('Không ai trả lời đúng, không ai mất máu.');
+  }
+  const foes=live.filter(id=>id!==first.peer);
+  const pick=L.find(x=>x.peer===first.peer&&foes.includes(x.target));
+  const target=foes.length===1?foes[0]:pick&&pick.target;
+  if(!target){
+   if(P.choosing===first.peer)return;
+   P.choosing=first.peer;clearInterval(P.timer);lock();
+   if(first.peer!==P.me)return note('⚡ '+P.names[first.peer]+' nhanh nhất, đang chọn mục tiêu…');
+   const turn=P.turn,round=P.round,hit=id=>send({type:'pvp',round,turn,target:id});
+   note('⚡ Chọn mục tiêu: '+foes.map(id=>'<button class=b data-t="'+pEsc(id)+'">'+P.names[id]+'</button>').join(''));
+   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>hit(b.dataset.t));
+   setTimeout(()=>{if(PARTY===P&&P.state==='pvp'&&P.round===round&&P.turn===turn&&!P.locked)hit(foes[0])},8000);
+   return;
+  }
+  P.hp[target]=Math.max(0,P.hp[target]-DMG);
+  const who=id=>id===P.me?'Bạn':P.names[id];
+  pvpNext('⚔️ '+who(first.peer)+' đánh '+who(target)+', trừ '+DMG+' HP.');
+ }
+ function pvpNext(text){
+  const P=PARTY,round=P.round;P.locked=true;P.note=text;clearInterval(P.timer);lock();redraw();note(text);
+  setTimeout(()=>{
+   if(PARTY!==P||P.state!=='pvp'||P.round!==round)return;
+   if(alive().length<2)return pvpEnd();
+   P.turn++;pvpQuestion();
+  },1500);
+ }
+ function pvpEnd(why){
+  const P=PARTY,won=P.hp[P.me]>0;P.state='result';clearInterval(P.timer);clearInterval(P.watch);
+  app.innerHTML=H()+'<div class=c><h2>'+(won?'🏆 Bạn thắng!':'💀 Bạn đã gục ngã')+'</h2>'+(why?'<p>'+why+'</p>':'')+bars()+'<button class=b onclick="partyLobbyAgain()">Về phòng</button><button onclick="partyLeave()">Rời phòng</button></div>';
+ }
+
+ const enter=partyEnter;
+ partyEnter=async function(c,h){
+  await enter(c,h);const P=PARTY;if(!P||P.pvpOn)return;
+  P.pvpOn=P.room.on('party',m=>{
+   const d=m.data||{};if(PARTY!==P||d.type!=='pvp'||d.round!==P.round)return;
+   (P.log[d.turn]=P.log[d.turn]||[]).push(typeof d.target==='string'?{peer:m.peer,target:d.target}:{peer:m.peer,ok:d.ok===true});
+   pvpResolve();
+  });
+ };
+ const start=partyStart;
+ partyStart=function(seed,mode,subject,settings){
+  if(!PARTY||PARTY.state!=='lobby')return;
+  if(FIGHT.includes(mode))return pvpStart(seed,mode,subject==null?'all':subject,settings);
+  PARTY.round=seed;return start(seed,mode,subject,settings);
+ };
+ const launch=partyLaunch;
+ partyLaunch=async function(){
+  if(!PARTY||!PARTY.host||PARTY.state!=='lobby')return;
+  if(!FIGHT.includes(PARTY.mode))return launch();
+  const ps=partyMembers();
+  const mode=PARTY.mode;
+  if(mode==='pvp'&&ps.length!==2)return alert('PvP cần đúng 2 người trong phòng.');
+  if(ps.length<2)return alert('Cần ít nhất 2 người.');
+  if(ps.some(p=>!p.isMe&&p.presence.partyDone===1))return alert('Có người chưa bấm "Về phòng".');
+  const seed=Math.floor(Math.random()*2e9)+1,subject=PARTY.subject==null?'all':PARTY.subject,settings={count:10,seconds:(PARTY.settings&&PARTY.settings.seconds)||20};
+  try{await PARTY.room.emit('party',{type:'start',seed,mode,subject,settings});partyStart(seed,mode,subject,settings)}
+  catch(e){alert('Không gửi được lệnh bắt đầu. Hãy thử lại.')}
+ };
+ const draw=partyLobbyDraw;
+ partyLobbyDraw=function(){
+  const mode=PARTY&&PARTY.mode;draw();
+  if(!PARTY||PARTY.state!=='lobby')return;
+  const sel=document.querySelector('#pmode');
+  if(sel){if(!sel.querySelector('option[value=pvp]')){sel.add(new Option('❤️ PvP sinh tử · đúng nhanh hơn thì đánh (2 người)','pvp'),0);sel.add(new Option('🎯 Chiến đấu · nhanh nhất chọn mục tiêu (2–6 người)','target'),1)}if(FIGHT.includes(mode))PARTY.mode=mode;if(![...sel.options].some(o=>o.value===PARTY.mode))PARTY.mode='duel';sel.value=PARTY.mode}
+  /* Ẩn kiểu "chiến đấu" cũ (máu không đồng bộ), đã thay bằng PvP ở trên. */
+  const gm=document.querySelector('#gm');
+  if(gm){PARTY.gameMode='quiz';gm.closest('label').style.display='none';const note=document.querySelector('#room-settings p.mu');if(note)note.remove()}
+ };
+})();
+
+/* ===== Đấu rank PvP máu (ON.qv=2). ON.qv=1 là đấu rank tính điểm như cũ. ===== */
+(function(){
+ const lock=()=>document.querySelectorAll('.o,#fi,#fi+button').forEach(b=>b.disabled=true);
+ const set=mtSet;
+ mtSet=function(m){
+  set(m);const M=OM;M.pvp=ON.qv===2;if(!M.pvp)return;
+  let qs=M.qs,ord=M.ord;['b','c'].forEach(x=>{set(m+x);qs=qs.concat(M.qs);ord=ord.concat(M.ord)});
+  M.pool=qs;M.pord=ord;M.qs=[];M.ord=[];M.hp=100;M.ohp=100;M.log={};M.note='Ai trả lời đúng trước sẽ ra đòn!';
+  M.nr.on('pvp',msg=>{const d=msg.data||{};(M.log[d.turn]=M.log[d.turn]||[]).push({me:!!msg.isMe,ok:d.ok===true});resolve(M)});
+ };
+ const bar=(label,hp)=>'<div style="margin:8px 0"><b>'+label+': '+hp+' HP</b><div style="height:14px;border-radius:8px;background:#8884;overflow:hidden"><div style="height:100%;width:'+hp+'%;background:'+(hp>40?'#35b46a':'#e0524d')+'"></div></div></div>';
+ const bars=M=>bar('❤️ Bạn',M.hp)+bar('💀 '+esc(M.opp.nick),M.ohp);
+ const ask=mtQ;
+ mtQ=function(){
+  const M=OM;if(!M||!M.pvp)return ask();
+  const n=M.i%M.pool.length,q=M.pool[n],k=kd(q);
+  M.qs[M.i]=q;M.ord[M.i]=M.pord[n];M.locked=false;M.answered=false;M.t0q=Date.now();M.T=k==='f'?25:20;
+  const a=k==='c'?M.ord[M.i].map(j=>'<button class=o onclick="rpvpAnswer('+j+')">'+q[3][j]+'</button>').join(''):'<input id=fi autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')rpvpAnswer(this.value)"><button class=b onclick="rpvpAnswer(document.querySelector(\'#fi\').value)">Trả lời</button>';
+  app.innerHTML=H()+'<div class=c><div id=rhp>'+bars(M)+'</div><p class=mu id=rnote>'+M.note+'</p><div class=row><small>'+SJ[q[0]][0]+'</small><span>Câu '+(M.i+1)+' · <span id=mtt>'+M.T+'</span>s</span></div><div class=q>'+q[2]+'</div>'+a+'</div>';
+  if(k==='f'&&typeof addMathPad==='function')addMathPad('fi');
+  clearInterval(M.qt);
+  M.qt=setInterval(()=>{const l=M.T-(Date.now()-M.t0q)/1000,e=document.querySelector('#mtt');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)rpvpAnswer(null)},250);
+  resolve(M);
+ };
+ window.rpvpAnswer=function(v){
+  const M=OM;if(!M||!M.pvp||M.fin||M.state!=='play'||M.answered||M.locked)return;
+  M.answered=true;clearInterval(M.qt);
+  const q=M.qs[M.i],k=kd(q),ok=v!==null&&(k==='c'?v===q[4]:fz(v,q[4])>=1);
+  M.ok[M.i]=ok;M.gv[M.i]=v===null?'(hết giờ)':k==='c'?q[3][v]:v;
+  lock();const n=document.querySelector('#rnote');if(n)n.textContent=ok?'✔ Đúng! Đang xem ai nhanh hơn…':'✘ Chưa đúng, chờ đối thủ…';
+  const d={turn:M.i,ok};M.nr.emit('pvp',d).catch(()=>setTimeout(()=>M.nr.emit('pvp',d).catch(()=>{}),800));
+ };
+ function resolve(M){
+  if(OM!==M||M.fin||M.state!=='play'||M.locked)return;
+  const L=M.log[M.i]||[],hit=L.find(x=>x.ok);
+  if(!hit&&!(L.some(x=>x.me)&&L.some(x=>!x.me)))return;
+  M.locked=true;clearInterval(M.qt);lock();
+  if(hit){if(hit.me)M.ohp-=20;else M.hp-=20;M.note=hit.me?'⚔️ Bạn nhanh hơn! Đối thủ mất 20 HP.':'💥 Đối thủ nhanh hơn! Bạn mất 20 HP.'}
+  else M.note='Cả hai đều sai, không ai mất máu.';
+  const h=document.querySelector('#rhp'),n=document.querySelector('#rnote');if(h)h.innerHTML=bars(M);if(n)n.textContent=M.note;
+  setTimeout(()=>{
+   if(OM!==M||M.fin)return;
+   if(M.hp<=0||M.ohp<=0){M.sc=M.hp;return mtResult(false,M.ohp)}
+   M.i++;mtQ();
+  },1500);
+ }
+})();
