@@ -91,7 +91,7 @@ partyQuestion=function(){
 partyAnswer=function(v){
  if(!PARTY||PARTY.state!=='play')return;
  clearInterval(PARTY.timer);const q=PARTY.qs[PARTY.i],kind=kd(q),left=Math.max(0,PARTY.qLimit-(Date.now()-PARTY.qStart)/1000);
- const ok=v!==null&&(kind==='c'?v===q[4]:fz(v,q[4])>=1),points=ok?10+Math.min(10,Math.floor(left/2))+(PARTY.skillBonus||0):0;
+ const ok=v!==null&&(kind==='c'?v===q[4]:fz(v,q[4])>=1),points=ok?10+(PARTY.speed!=null?PARTY.speed:Math.ceil(10*Math.min(1,left/PARTY.qLimit)))+(PARTY.skillBonus||0):0;PARTY.speed=null;
  PARTY.score+=points;PARTY.answers.push({ok,value:v===null?'Hết giờ':kind==='c'?q[3][v]:String(v)});PARTY.i++;
  PARTY.room.presence({partyScore:PARTY.score,partyI:PARTY.i,partyDone:PARTY.i>=(PARTY.qs&&PARTY.qs.length||10)?1:0}).catch(function(){});
  if(PARTY.i<(PARTY.qs&&PARTY.qs.length||10))partyQuestion();else partyFinish();
@@ -409,7 +409,7 @@ partyLaunch=async function(){
 if(typeof PARTY==='undefined'||typeof partyStart!=='function'||typeof partyQuestion!=='function')return;
 const arenaFx=document.createElement('style');
 arenaFx.textContent=`
-.arena-countdown{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;overflow:hidden;pointer-events:none;color:#fff;background:radial-gradient(circle at center,#253d70ed,#080d1cf7 72%);animation:arenaCurtain .28s ease-out both}
+.arena-countdown{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;overflow:hidden;pointer-events:auto;color:#fff;background:radial-gradient(circle at center,#253d70ed,#080d1cf7 72%);animation:arenaCurtain .28s ease-out both}
 .arena-countdown:before,.arena-countdown:after{content:'';position:absolute;top:0;bottom:0;width:42%;background:linear-gradient(90deg,#182a4f,#345c87);box-shadow:0 0 35px #0008}
 .arena-countdown:before{left:0;transform:translateX(-105%);animation:dashLeft .62s cubic-bezier(.2,.8,.2,1) both}
 .arena-countdown:after{right:0;transform:translateX(105%);animation:dashRight .62s cubic-bezier(.2,.8,.2,1) both}
@@ -722,7 +722,7 @@ const X=[
 [6,1,"Hành động nào giúp bảo vệ tài khoản trực tuyến?",["Bật xác thực hai yếu tố","Dùng chung mật khẩu","Gửi mã OTP cho người lạ","Tắt cập nhật bảo mật"],0,"Xác thực hai yếu tố tăng lớp bảo vệ tài khoản."],
 [6,1,"RAM là loại bộ nhớ:",["Tạm thời","Chỉ đọc cố định","Quang học","Ngoài mạng"],0,"RAM lưu dữ liệu tạm thời khi máy đang hoạt động."],
 [6,2,"Trong Python, kiểu dữ liệu của [1,2,3] là:",["list","tuple","str","dict"],0,"Dấu ngoặc vuông tạo list trong Python."],
-[6,2,"Trong HTML, thẻ tạo liên kết thường là:",["<a>","<p>","<h1>","<img>"],0,"Thẻ a tạo hyperlink, thường dùng thuộc tính href."],
+[6,2,"Trong HTML, thẻ tạo liên kết thường là:",["Thẻ a","Thẻ p","Thẻ h1","Thẻ img"],0,"Thẻ a tạo hyperlink, thường dùng thuộc tính href."],
 [6,2,"Trong CSS, thuộc tính đổi màu chữ là:",["color","font-size","padding","display"],0,"color đặt màu văn bản."],
 [6,2,"Địa chỉ URL thường xác định:",["Vị trí tài nguyên trên mạng","Dung lượng RAM","Tốc độ CPU","Mật khẩu thiết bị"],0,"URL là địa chỉ định vị tài nguyên."],
 [6,2,"Sao lưu dữ liệu giúp:",["Khôi phục khi mất hoặc hỏng dữ liệu","Tăng kích thước màn hình","Tăng tốc độ gõ","Tắt tường lửa"],0,"Backup tạo bản dự phòng để phục hồi dữ liệu."],
@@ -772,7 +772,7 @@ console.info('[Question Pack III] Added '+X.length+' questions; total '+Q.length
    card.appendChild(box);
    const sub=box.querySelector('#psubject'),count=box.querySelector('#pcount'),seconds=box.querySelector('#pseconds');
    sub.value=String(PARTY.subject==null?'all':PARTY.subject);count.value=String(cfg.count||10);seconds.value=String(cfg.seconds||20);
-   [sub,count,seconds].forEach(el=>el.addEventListener('change',()=>{PARTY.subject=sub.value;PARTY.settings={count:+count.value,seconds:+seconds.value}}));
+   [sub,count,seconds].forEach(el=>el.addEventListener('change',()=>{if(el===sub)PARTY.subject=sub.value;PARTY.settings={count:+count.value,seconds:+seconds.value}}));
   }
  };
  partyLaunch=async function(){
@@ -1690,4 +1690,58 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
    M.i++;mtQ();
   },1500);
  }
+})();
+
+/* ===== Phòng riêng: chọn nhiều môn, câu theo từng môn, dừng xem kết quả mỗi câu, tính điểm rõ ràng ===== */
+(function(){
+ /* subject = 'all' hoặc chuỗi chỉ số môn, ví dụ "0,2,5". Cùng seed thì mọi máy ra cùng bộ câu. */
+ partyQuestions=function(seed,subject){
+  let x=seed>>>0;const rnd=()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296};
+  const want=subject==null||subject==='all'?SJ.map((_,i)=>i):String(subject).split(',').map(Number);
+  const n=(PARTY&&PARTY.settings&&PARTY.settings.count)||10,seen=new Set();
+  const pools=want.map(s=>Q.filter(q=>q&&q[0]===s&&q.st!=='p'&&q.st!=='x'&&['c','f'].includes(kd(q))));
+  const picked=pools.map(()=>[]),order=want.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  let total=0,more=true;
+  while(total<n&&more){more=false;for(const k of order){
+   const p=pools[k];let q=null;
+   while(p.length&&!q){const c=p.splice(Math.floor(rnd()*p.length),1)[0],key=c.fam||c[2];if(!seen.has(key)){seen.add(key);q=c}}
+   if(q&&total<n){picked[k].push(q);total++;more=true}
+  }}
+  return order.flatMap(k=>picked[k]);
+ };
+
+ const answer=partyAnswer;
+ partyAnswer=function(v){
+  const P=PARTY;if(!P||P.state!=='play'||P.pending)return;
+  const now=Date.now();if(now<P.qStart)return; /* đang đếm 3-2-1 */
+  P.pending=true;clearInterval(P.timer);
+  const q=P.qs[P.i],k=kd(q),left=Math.max(0,P.qLimit-(now-P.qStart)/1000);
+  const ok=v!==null&&(k==='c'?v===q[4]:fz(v,q[4])>=1),speed=Math.ceil(10*Math.min(1,left/P.qLimit)),bonus=P.skillBonus||0;
+  const btns=document.querySelectorAll('.c .o');
+  btns.forEach((b,i)=>{b.disabled=true;if(i===q[4])b.style.cssText+=';background:#2f9e5b;color:#fff';else if(i===v)b.style.cssText+=';background:#d64545;color:#fff'});
+  document.querySelectorAll('#panswer,#panswer+button').forEach(b=>b.disabled=true);
+  const el=document.querySelector('.q');
+  if(el)el.insertAdjacentHTML('afterend','<p class=fb><b>'+(ok?'✔ Đúng! +'+(10+speed+bonus)+' điểm (đúng 10 · nhanh '+speed+(bonus?' · kỹ năng '+bonus:'')+')':(v===null?'⏰ Hết giờ':'✘ Sai')+' · +0 điểm. Đáp án: '+pEsc(String(k==='c'?q[3][q[4]]:q[4][0])))+'</b></p>');
+  setTimeout(()=>{
+   if(PARTY!==P)return;P.pending=false;if(P.state!=='play')return;
+   /* Điểm nhanh tính theo lúc bấm, không tính thời gian xem đáp án. */
+   P.speed=speed;P.qStart+=Date.now()-now;answer(v);
+  },1500);
+ };
+ /* Hàm chấm gốc: đổi điểm nhanh sang tỉ lệ theo thời gian mỗi câu. */
+ const start=partyStart;
+ partyStart=function(seed,mode,subject,settings){if(PARTY&&PARTY.state==='lobby')PARTY.pending=false;return start(seed,mode,subject,settings)};
+
+ const draw=partyLobbyDraw;
+ partyLobbyDraw=function(){
+  draw();if(!PARTY||PARTY.state!=='lobby'||!PARTY.host)return;
+  const old=document.querySelector('#room-settings');if(old)old.remove(); /* bảng cài đặt bị trùng */
+  const sel=document.querySelector('#psubject');if(!sel||document.querySelector('#psubs'))return;
+  const chosen=PARTY.subject==null||PARTY.subject==='all'?[]:String(PARTY.subject).split(',');
+  const box=document.createElement('fieldset');box.id='psubs';box.style.cssText='margin:10px 0;border:1px solid var(--ln);border-radius:12px;padding:10px';
+  box.innerHTML='<legend><b>Môn học (chọn nhiều được, không chọn = tất cả)</b></legend>'+SJ.map((v,i)=>'<label style="display:inline-block;margin:6px 12px 6px 0"><input type=checkbox value="'+i+'"'+(chosen.includes(String(i))?' checked':'')+'> '+pEsc(v[0])+'</label>').join('');
+  box.onchange=()=>{const c=[...box.querySelectorAll('input:checked')].map(e=>e.value);PARTY.subject=c.length?c.join(','):'all'};
+  const label=sel.closest('label');label.parentElement.before(box);label.style.display='none';sel.remove();
+ };
 })();
