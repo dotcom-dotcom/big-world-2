@@ -1375,15 +1375,15 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  window.renderCharacterSkillTree=function(){
   const d=treeData(),cls=(typeof CL!=='undefined'&&CL[Math.max(0,Math.min(CL.length-1,Number(S.cls)||0))])||['Nhà thám hiểm'];
   const colors=['#f07845','#55b6e8','#35c5cf','#b5ca45','#9b83db','#d9ad55','#56b8a8','#e6c34d','#c98b5a','#e2655f'];
-  const groups=[
+  const ext=ids=>branches.filter(b=>ids.includes(b.id)).flatMap(b=>b.nodes.map((n,j)=>({...n,kind:'extra',branch:b,index:j})));
+   const groups=[
    {id:'atk',name:'TẤN CÔNG',icon:'⚔️',color:colors[0],nodes:TR.filter(n=>n[7]===0).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
-   {id:'def',name:'PHÒNG THỦ',icon:'🛡️',color:colors[1],nodes:TR.filter(n=>n[7]===1).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
-   {id:'study',name:'HỌC THUẬT',icon:'📚',color:colors[2],nodes:TR.filter(n=>n[7]===2).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
+   {id:'def',name:'PHÒNG THỦ',icon:'🛡️',color:colors[1],nodes:TR.filter(n=>n[7]===1).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n})).concat(ext(['will']))},
+   {id:'study',name:'HỌC THUẬT',icon:'📚',color:colors[2],nodes:TR.filter(n=>n[7]===2).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n})).concat(ext(['mind','time']))},
    {id:'resource',name:'TÀI NGUYÊN',icon:'💎',color:colors[3],nodes:TR.filter(n=>n[7]===3).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
    {id:'luck',name:'MAY MẮN',icon:'🍀',color:colors[7],nodes:TR.filter(n=>n[7]===4).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
     {id:'forge',name:'RÈN ĐÚC',icon:'🔨',color:colors[8],nodes:TR.filter(n=>n[7]===5).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
-    {id:'elem',name:'NGUYÊN TỐ',icon:'🔥',color:colors[9],nodes:TR.filter(n=>n[7]===6).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))},
-...branches.map((b,i)=>({id:b.id,name:b.name.replace(/^🧠 |^⚡ |^🛡️ /,''),icon:['🧠','⚡','🛡️'][i],color:colors[i+4>6?i+4:i+4],nodes:b.nodes.map((n,j)=>({...n,kind:'extra',branch:b,index:j}))}))
+    {id:'elem',name:'NGUYÊN TỐ',icon:'🔥',color:colors[9],nodes:TR.filter(n=>n[7]===6).map(n=>({id:n[0],name:n[1],icon:n[3],desc:n[6],kind:'rpg',data:n}))}
   ];
   const core=(typeof SK!=='undefined'?SK:[]).map((k,i)=>({id:'core'+i,name:k[0],desc:k[1],icon:['⚔️','🛡️','💰','💚'][i],level:Number(S.sk&&S.sk[i]||0),max:k[2],required:k[3],cost:30*(Number(S.sk&&S.sk[i]||0)+1)**2,index:i}));
   const root={x:550,y:72},coreY=220,branchTop=420,stepY=142,branchXs=groups.map((g,i)=>110+i*147);
@@ -1397,7 +1397,7 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
    const n=selectedNode.data,lv=Number(S.sx[n[0]]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut'))),eligible=rootOpen&&(!n[5]||Number(S.sx[n[5]]||0)>0)&&Number(S.lv||0)>=n[8],fmt=v=>'+'+(v*n[9])+n[10];
    detail='<div class="skill-map-detail"><div><small>'+selectedGroup.name+' · KỸ NĂNG RPG</small><h3>'+n[1]+'</h3><p>'+n[6]+'</p><p>Hiện tại <b>'+fmt(lv)+'</b> · Sau nâng <b>'+(lv>=n[4]?'Tối đa':fmt(lv+1))+'</b></p><small>'+ (n[5]?'Cần mở '+(TR.find(v=>v[0]===n[5])||[])[1]+' · ':'')+'Yêu cầu Lv '+n[8]+' · Cấp '+lv+'/'+n[4]+'</small></div><button '+(!eligible||lv>=n[4]||Number(S.gold||0)<cost?'disabled':'')+' onclick="upUnifiedTree(\''+n[0]+'\')">'+(lv>=n[4]?'TỐI ĐA':!eligible?'🔒 Chưa đủ điều kiện':'NÂNG CẤP · '+cost+' 🪙')+'</button></div>';
   }else if(selectedNode&&selectedNode.kind==='extra'){
-   const n=selectedNode,prev=selectedGroup.nodes[selectedGroup.nodes.indexOf(n)-1],opened=!!d[n.id],eligible=rootOpen&&(!prev||!!d[prev.id]);
+   const n=selectedNode,prev=n.index>0?n.branch.nodes[n.index-1]:null,opened=!!d[n.id],eligible=rootOpen&&(!prev||!!d[prev.id]);
    detail='<div class="skill-map-detail"><div><small>'+selectedGroup.name+' · NHÁNH TIẾN HÓA</small><h3>'+n.icon+' '+n.name+'</h3><p>'+n.desc+'</p><small>'+(prev?'Cần mở '+prev.name+' · ':'Node khởi đầu của nhánh')+' · '+(opened?'Đã khai mở':'Chưa khai mở')+'</small></div><button '+(opened||!eligible||Number(S.gold||0)<n.cost?'disabled':'')+' onclick="buyTreeNode(\''+n.id+'\')">'+(opened?'✓ ĐÃ MỞ':!eligible?'🔒 Khóa': 'MỞ · '+n.cost+' 🪙')+'</button></div>';
   }else if(selectedId.startsWith('core')){
    const i=Number(selectedId.slice(4)),n=core[i];
@@ -1413,8 +1413,8 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
   const map='<div class="st-map">'+card('root','✦','Mầm tri thức',rootOpen?'Đã khai mở':'Mở đầu tiên · 100 🪙',rootOpen,'#f0d28a')+here('root')
    +'<h4>Kỹ năng lõi</h4><div class="st-grid">'+core.map(n=>card(n.id,n.icon,n.name,'Cấp '+n.level+'/'+n.max,n.level>0,'#d8bd7b')).join('')+'</div>'+(selectedId.startsWith('core')?detail:'')
    +'<h4>Nhánh phát triển</h4><div class="st-tabs">'+groups.map(g=>'<button class="'+(g===branch?'sel':'')+'" style="--c:'+g.color+'" onclick="selectUnifiedBranch(\''+g.id+'\')">'+g.icon+' '+g.name+' <small>'+g.nodes.filter(isOpen).length+'/'+g.nodes.length+'</small></button>').join('')+'</div>'
-   +'<div class="st-chain">'+branch.nodes.map(n=>card(n.id,n.kind==='extra'?n.icon:(glyph[n.icon]||'✧'),n.name,isOpen(n)?(n.kind==='rpg'?'Cấp '+S.sx[n.id]:'Đã mở'):'Chưa mở',isOpen(n),branch.color)+here(n.id)).join('')+'</div></div>';
-  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và mười con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.filter(n=>n[7]<99).length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header>'+map+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
+   +'<div class="st-chain">'+branch.nodes.map(n=>card(n.id,n.kind==='extra'?n.icon:(glyph[n.icon]||'✧'),n.name,(n.kind==='extra'?n.branch.name.replace(/^\S+ /,'').toLowerCase()+' · ':'')+(isOpen(n)?(n.kind==='rpg'?'Cấp '+S.sx[n.id]:'Đã mở'):'Chưa mở'),isOpen(n),branch.color)+here(n.id)).join('')+'</div></div>';
+  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và bảy con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.filter(n=>n[7]<99).length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header>'+map+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
  };
  window.unlockSkillRoot=function(){if(S.skillTreeRoot||Number(S.gold||0)<100)return;S.gold-=100;S.skillTreeRoot=true;save();window.unifiedSelectedSkill='pw';char()};
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
@@ -1819,37 +1819,129 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  sync();
 })();
 
-/* ===== Chặng "Vực sâu": 4 màn mới cho mỗi khu vực (mở sau khi hạ Boss khu vực đó) ===== */
+/* ===== Mã định danh cho câu hỏi chưa có (để thống kê và sổ tay lỗi sai không bị dồn chung) ===== */
 (function(){
- const OFF=14;
- const deep=()=>{S.deep=Array.isArray(S.deep)?S.deep:[];while(S.deep.length<SJ.length)S.deep.push(0);return S.deep};
- window.deepScr=function(){
-  const dp=deep();
-  app.innerHTML=H()+'<button class=l onclick=map()>← Bản đồ</button><div class=c><h2>🌋 Vực sâu</h2><p class=mu>Chặng khó hơn của mỗi khu vực: quái mạnh hơn, câu hỏi khó hơn, thưởng lớn. Mở sau khi hạ Boss khu vực đó, mỗi khu vực có 4 màn (3 màn và 1 Boss).</p></div>'+
-  SJ.map((j,i)=>{const op=(S.adv[i]||0)>=4,p=dp[i];
-   return '<div class="c'+(op?'':' lk')+'"><b>'+j[1]+' '+j[2]+'</b> <small>'+(p>=4?'· Đã chinh phục':op?'· '+p+'/4':'· Khóa: hạ Boss khu vực này trước')+'</small><div class=rw>'+[0,1,2,3].map(k=>'<button class="b'+(k<p?' dn':'')+'" '+(op&&k<=p?'':'disabled')+' onclick="startD('+i+','+k+')">'+(k==3?'👑 Boss':'Vực '+(k+1))+'</button>').join('')+'</div></div>';
+ const used=new Set(Q.filter(q=>q.id).map(q=>q.id));
+ Q.forEach(q=>{if(q.id)return;let h=5381;for(const c of q[0]+'|'+q[2])h=((h<<5)+h+c.charCodeAt(0))>>>0;let id='U'+h.toString(36);while(used.has(id))id+='x';used.add(id);q.id=id});
+})();
+
+/* ===== Chặng mở rộng: 🌋 Vực sâu (sau Boss khu vực) và 🌌 Đỉnh cao (sau Vực sâu) — mỗi chặng 4 màn × 9 khu vực ===== */
+(function(){
+ const TIERS=[
+  {k:'deep',name:'🌋 Vực sâu',off:14,mult:1,key:'deep',need:'hạ Boss khu vực này trước',ok:i=>(S.adv[i]||0)>=4,desc:'Quái mạnh hơn, câu hỏi vừa và khó. Mở sau khi hạ Boss khu vực.'},
+  {k:'peak',name:'🌌 Đỉnh cao',off:30,mult:2.5,key:'peak',need:'chinh phục Vực sâu của khu vực này trước',ok:i=>(S.deep[i]||0)>=4,desc:'Chặng khó nhất: quái rất mạnh, toàn câu khó, thưởng gấp 2,5 lần. Mở sau khi chinh phục Vực sâu.'}
+ ];
+ const prog=t=>{S[t.key]=Array.isArray(S[t.key])?S[t.key]:[];while(S[t.key].length<SJ.length)S[t.key].push(0);return S[t.key]};
+ window.deepScr=function(ti){
+  ti=ti==null?(window.__tier||0):ti;window.__tier=ti;prog(TIERS[0]);prog(TIERS[1]);
+  const t=TIERS[ti],dp=S[t.key];
+  app.innerHTML=H()+'<button class=l onclick=map()>← Bản đồ</button><div class=c><h2>'+t.name+'</h2><div class=rw>'+TIERS.map((x,k)=>'<button class="'+(k===ti?'b':'')+'" onclick="deepScr('+k+')">'+x.name+' '+S[x.key].reduce((a,v)=>a+v,0)+'/36</button>').join('')+'</div><p class=mu>'+t.desc+'</p></div>'+
+  SJ.map((j,i)=>{const op=t.ok(i),p=dp[i];
+   return '<div class="c'+(op?'':' lk')+'"><b>'+j[1]+' '+j[2]+'</b> <small>'+(p>=4?'· Đã chinh phục':op?'· '+p+'/4':'· Khóa: '+t.need)+'</small><div class=rw>'+[0,1,2,3].map(k=>'<button class="b'+(k<p?' dn':'')+'" '+(op&&k<=p?'':'disabled')+' onclick="startD('+i+','+k+','+ti+')">'+(k==3?'👑 Boss':'Màn '+(k+1))+'</button>').join('')+'</div></div>';
   }).join('');
  };
- window.startD=function(i,j){
+ window.startD=function(i,j,ti){
+  ti=ti==null?(window.__tier||0):ti;
   startA(i,j);if(!B||B.mode!=='a')return;
-  B.hard=1;B.L=1+i*4+j+OFF;
+  B.hard=ti+1;B.L=1+i*4+j+TIERS[ti].off;
   drawMap();
  };
- const _dd=dd;dd=function(){if(B&&B.hard&&B.mode=='a'){const r=Math.random();return B.stg==3?3:(r<.4?3:2)}return _dd()};
- const _dm=drawMap;drawMap=function(){_dm.apply(this,arguments);if(B&&B.hard){const h=app.querySelector('h2');if(h&&!/Vực sâu/.test(h.textContent))h.insertAdjacentHTML('beforeend',' · 🌋 Vực sâu')}};
+ const _dd=dd;dd=function(){if(B&&B.hard&&B.mode=='a'){const r=Math.random();return B.hard>=2||B.stg==3?3:(r<.4?3:2)}return _dd()};
+ const _dm=drawMap;drawMap=function(){_dm.apply(this,arguments);if(B&&B.hard){const h=app.querySelector('h2');if(h&&!/Vực sâu|Đỉnh cao/.test(h.textContent))h.insertAdjacentHTML('beforeend',' · '+TIERS[B.hard-1].name)}};
  const _end=end;end=function(w,why){
-  const D=B&&B.hard&&B.mode==='a'?{reg:B.reg,stg:B.stg}:null;
+  const D=B&&B.hard&&B.mode==='a'?{reg:B.reg,stg:B.stg,t:TIERS[B.hard-1]}:null;
   _end(w,why);
   if(!D)return;
-  const dp=deep(),first=w&&D.stg+1>dp[D.reg];
+  const dp=prog(D.t),first=w&&D.stg+1>dp[D.reg];
   if(w){
    if(first)dp[D.reg]=D.stg+1;
-   const b=first?(D.stg==3?400:150):50,ore=first?(D.stg==3?6:2):1;
+   const b=Math.round((first?(D.stg==3?400:150):50)*D.t.mult),ore=Math.round((first?(D.stg==3?6:2):1)*D.t.mult);
    gain(b,b,ore);save();
-   const p=app.querySelector('.c p');if(p)p.insertAdjacentHTML('beforeend','<br>🌋 Vực sâu '+(first?'lần đầu hoàn thành':'hoàn thành')+': +'+Math.round(b*mul())+' vàng, +'+Math.round(b*mul())+' EXP, +'+ore+' quặng.');
+   const p=app.querySelector('.c p');if(p)p.insertAdjacentHTML('beforeend','<br>'+D.t.name+(first?' · lần đầu hoàn thành':' · hoàn thành')+': +'+Math.round(b*mul())+' vàng, +'+Math.round(b*mul())+' EXP, +'+ore+' quặng.');
   }
-  app.querySelectorAll('button').forEach(x=>{if(/map\(\)/.test(x.getAttribute('onclick')||''))x.setAttribute('onclick','deepScr()')});
+  app.querySelectorAll('button').forEach(x=>{if(/map\(\)/.test(x.getAttribute('onclick')||''))x.setAttribute('onclick','deepScr('+TIERS.indexOf(D.t)+')')});
  };
- const m=map;map=function(){m();const b=document.createElement('div');b.className='c';b.innerHTML='<button class=b onclick=deepScr()>🌋 Vực sâu · 36 màn khó</button>';const first=app.querySelector('.c');if(first)first.before(b);else app.appendChild(b)};
- const hm=home;home=function(){hm();const bt=app.querySelector('button[onclick="map()"]');if(bt&&!app.querySelector('button[onclick="deepScr()"]'))bt.insertAdjacentHTML('afterend','<button class=b onclick=deepScr()>🌋 Vực sâu</button>')};
+ const m=map;map=function(){m();const b=document.createElement('div');b.className='c';b.innerHTML='<button class=b onclick=deepScr(0)>🌋 Vực sâu</button> <button class=b onclick=deepScr(1)>🌌 Đỉnh cao</button> <small class=mu>72 màn khó</small>';const first=app.querySelector('.c');if(first)first.before(b);else app.appendChild(b)};
+ const fx=fix;fix=function(){fx();prog(TIERS[0]);prog(TIERS[1])};
+})();
+
+/* ===== ⏱️ Ôn nhanh 60 giây và 📒 Sổ tay lỗi sai ===== */
+(function(){
+ const ok=q=>q&&q.st!=='p'&&q.st!=='x'&&['c','f'].includes(kd(q));
+ const wrongList=()=>{S.wr=Array.isArray(S.wr)?S.wr:[];return S.wr.map(id=>Q.find(q=>q.id===id)).filter(ok)};
+ const note=(q,good)=>{S.wr=Array.isArray(S.wr)?S.wr:[];S.qs=S.qs||{};const r=S.qs[q.id]||(S.qs[q.id]=[0,0,0]);r[0]=Date.now();
+  if(good){r[1]++;S.wr=S.wr.filter(x=>x!==q.id)}else{r[2]++;if(!S.wr.includes(q.id))S.wr.push(q.id)}};
+ const rnd=a=>a[Math.floor(Math.random()*a.length)];
+ const html=(q,fn)=>{const k=kd(q);
+  return '<div class=q>'+pEsc(q[2])+'</div>'+(k==='c'?q[3].map((v,i)=>'<button class=o onclick="'+fn+'('+i+')">'+pEsc(v)+'</button>').join(''):'<input id=taf autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')'+fn+'(this.value)"><button class=b onclick="'+fn+'((document.querySelector(\'#taf\')||{}).value)">Trả lời</button>')};
+ const right=(q,v)=>v!=null&&(kd(q)==='c'?v===q[4]:fz(v,q[4])>=1);
+ const ansText=q=>String(kd(q)==='c'?q[3][q[4]]:q[4][0]);
+
+ /* chọn môn */
+ window.taScr=function(){
+  const best=(S.taBest||0);
+  app.innerHTML=H()+'<button class=l onclick=home()>← Menu</button><div class=c><h2>⏱️ Ôn nhanh 60 giây</h2><p class=mu>Trả lời càng nhiều câu càng tốt trong 60 giây. Chuỗi đúng liên tiếp được cộng thêm điểm. Câu sai được lưu vào Sổ tay lỗi sai. Kỷ lục của bạn: <b>'+best+'</b> điểm.</p><fieldset id=tasub style="border:1px solid var(--ln);border-radius:12px;padding:10px"><legend><b>Chọn môn (không chọn = tất cả)</b></legend>'+SJ.map((v,i)=>'<label style="display:inline-block;margin:6px 12px 6px 0"><input type=checkbox value='+i+'> '+pEsc(v[0])+'</label>').join('')+'</fieldset><p><button class=b onclick="taStart()">▶ Bắt đầu</button></p></div>';
+ };
+ let T=null;
+ window.taStart=function(){
+  const c=[...document.querySelectorAll('#tasub input:checked')].map(e=>+e.value),subs=c.length?c:SJ.map((_,i)=>i);
+  const pool=Q.filter(q=>ok(q)&&subs.includes(q[0]));
+  if(pool.length<10)return alert('Không đủ câu hỏi cho các môn đã chọn.');
+  T={pool,seen:new Set(),score:0,streak:0,right:0,wrong:0,end:Date.now()+60000,timed:true,subs};taNext();
+  clearInterval(T.iv);T.iv=setInterval(taTick,200);
+ };
+ function taTick(){
+  if(!T||!T.timed)return;const left=Math.max(0,(T.end-Date.now())/1000),e=document.querySelector('#tatime');
+  if(e)e.textContent=Math.ceil(left);
+  if(left<=0)taEnd();
+ }
+ function taNext(){
+  const fresh=T.pool.filter(q=>!T.seen.has(q));if(!fresh.length)T.seen.clear();
+  const q=rnd(fresh.length?fresh:T.pool);T.seen.add(q);T.q=q;T.lock=false;
+  app.innerHTML=H()+'<div class=c><div class=row><b>⏱️ <span id=tatime>'+Math.ceil(Math.max(0,(T.end-Date.now())/1000))+'</span>s</b><span>Điểm: <b>'+T.score+'</b> · Chuỗi: '+T.streak+'</span></div><small>'+pEsc(SJ[T.q[0]][0])+'</small>'+html(q,'taAns')+'</div>';
+  const f=document.querySelector('#taf');if(f&&f.focus)f.focus();
+ }
+ window.taAns=function(v){
+  if(!T||T.lock||!T.timed)return;T.lock=true;const q=T.q,good=right(q,v);note(q,good);
+  if(good){T.streak++;T.right++;T.score+=10+Math.min(10,T.streak-1)*2}else{T.streak=0;T.wrong++}
+  document.querySelectorAll('.c .o,#taf,#taf+button').forEach(b=>b.disabled=true);
+  const c=document.querySelector('.c');
+  if(c)c.insertAdjacentHTML('beforeend','<p class=fb><b>'+(good?'✔ Đúng!':'✘ Đáp án: '+pEsc(ansText(q)))+'</b></p>');
+  setTimeout(()=>{if(T&&T.timed&&Date.now()<T.end)taNext();else taEnd()},good?350:1100);
+ };
+ function taEnd(){
+  if(!T||!T.timed)return;T.timed=false;clearInterval(T.iv);
+  const g=Math.min(T.right,30)*6,rec=T.score>(S.taBest||0);if(rec)S.taBest=T.score;
+  gain(g,g,0);save();
+  app.innerHTML=H()+'<div class=c><h2>⏱️ Hết giờ!</h2><p>Điểm: <b>'+T.score+'</b>'+(rec?' 🏆 <b>Kỷ lục mới!</b>':' · Kỷ lục: '+S.taBest)+'<br>Đúng: <b>'+T.right+'</b> · Sai: <b>'+T.wrong+'</b><br>Thưởng: +'+Math.round(g*mul())+' vàng, +'+Math.round(g*mul())+' EXP</p>'+(T.wrong?'<p class=mu>Các câu sai đã được lưu vào Sổ tay lỗi sai.</p>':'')+'<button class=b onclick=taScr()>Chơi lại</button><button onclick=notebookScr()>📒 Sổ tay lỗi sai</button><button onclick=home()>Menu</button></div>';
+ }
+
+ /* sổ tay lỗi sai */
+ window.notebookScr=function(){
+  const L=wrongList();
+  app.innerHTML=H()+'<button class=l onclick=home()>← Menu</button><div class=c><h2>📒 Sổ tay lỗi sai</h2><p class=mu>Các câu bạn từng trả lời sai trong game. Trả lời đúng khi luyện lại thì câu đó được gỡ khỏi sổ.</p>'+(L.length?'<button class=b onclick=nbPractice()>🔁 Luyện lại '+Math.min(L.length,10)+' câu</button> <small>'+L.length+' câu trong sổ</small>':'<p>🎉 Sổ trống. Chưa có câu nào cần ôn lại.</p>')+'</div>'+
+  L.slice(0,60).map(q=>'<div class=c><small>'+pEsc(SJ[q[0]][0])+'</small><div class=q>'+pEsc(q[2])+'</div><p>Đáp án: <b>'+pEsc(ansText(q))+'</b></p><p class=mu>'+pEsc(q[5]||'')+'</p><button onclick="nbDrop(\''+q.id+'\')">Đã nhớ, xóa khỏi sổ</button></div>').join('');
+ };
+ window.nbDrop=function(id){S.wr=(S.wr||[]).filter(x=>x!==id);save();notebookScr()};
+ window.nbPractice=function(){
+  const L=wrongList().sort(()=>Math.random()-.5).slice(0,10);if(!L.length)return;
+  T={pool:L,list:L.slice(),idx:0,right:0,wrong:0,timed:false,score:0,practice:true};nbNext();
+ };
+ function nbNext(){
+  if(T.idx>=T.list.length){const r=T.right;save();app.innerHTML=H()+'<div class=c><h2>🔁 Luyện xong!</h2><p>Đúng '+r+'/'+T.list.length+'. Những câu đúng đã được gỡ khỏi sổ.</p><button class=b onclick=notebookScr()>📒 Về sổ tay</button><button onclick=home()>Menu</button></div>';return}
+  const q=T.list[T.idx];T.q=q;T.lock=false;
+  app.innerHTML=H()+'<div class=c><div class=row><b>Câu '+(T.idx+1)+'/'+T.list.length+'</b><small>'+pEsc(SJ[q[0]][0])+'</small></div>'+html(q,'nbAns')+'</div>';
+  const f=document.querySelector('#taf');if(f&&f.focus)f.focus();
+ }
+ window.nbAns=function(v){
+  if(!T||!T.practice||T.lock)return;T.lock=true;const q=T.q,good=right(q,v);note(q,good);good?T.right++:T.wrong++;
+  document.querySelectorAll('.c .o,#taf,#taf+button').forEach(b=>b.disabled=true);
+  document.querySelector('.c').insertAdjacentHTML('beforeend','<p class=fb><b>'+(good?'✔ Đúng! Đã gỡ khỏi sổ.':'✘ Đáp án: '+pEsc(ansText(q)))+'</b></p><p class=mu>'+pEsc(q[5]||'')+'</p><button class=b onclick=nbGo()>Tiếp tục</button>');
+ };
+ window.nbGo=function(){T.idx++;nbNext()};
+
+ const hm=home;home=function(){hm();
+  const bt=app.querySelector('button[onclick="map()"]');
+  if(bt&&!app.querySelector('button[onclick="taScr()"]'))bt.insertAdjacentHTML('afterend','<button class=b onclick=taScr()>⏱️ Ôn nhanh 60s</button><button class=b onclick=notebookScr()>📒 Sổ tay lỗi sai'+((S.wr||[]).length?' ('+S.wr.length+')':'')+'</button><button class=b onclick=deepScr(0)>🌋 Vực sâu</button><button class=b onclick=deepScr(1)>🌌 Đỉnh cao</button>');
+ };
 })();
