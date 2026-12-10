@@ -144,47 +144,15 @@ const LOOK=[
 const look=id=>LOOK.find(x=>x.id===id)||LOOK[0],lookId=()=>look(S.skin).id;
 const owned=id=>id==='base'||(Array.isArray(S.skins)&&S.skins.includes(id));
 const lookStyle=id=>'background:'+look(id).bg+';border:2px solid '+look(id).bd+';box-shadow:0 0 16px '+look(id).bd+'66';
-window.look=look;window.lookStyle=lookStyle; /* bục vinh danh ở khối khác cần dùng */
+window.look=look;window.lookStyle=lookStyle;window.lookId=lookId;window.owned=owned; /* bục vinh danh ở khối khác cần dùng */
 window.lookScr=function(){
  S.skins=Array.isArray(S.skins)?S.skins:['base'];
  const avs=AV.map((a,i)=>'<button class="look-pick '+(S.av===a?'chosen':'')+'" onclick="pickLookAvatar('+i+')"><span>'+a+'</span><small>'+(S.av===a?'Đang dùng':'Chọn avatar')+'</small></button>').join('');
- const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" type="button" data-look-skin="'+x.id+'">'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
+ const skins=LOOK.map(x=>'<div class="look-skin" style="'+lookStyle(x.id)+'"><b>'+x.name+'</b><small>'+(['Trang phục phiêu lưu cổ điển.','Áo choàng đỏ cam rực lửa.','Giáp xanh biển ánh bạc.','Trang phục hộ vệ rừng sâu.','Bộ quý tộc ánh vàng.'][LOOK.indexOf(x)])+'</small><button class="b" onclick="'+(owned(x.id)?'equipLookSkin(\''+x.id+'\')':'buyLookSkin(\''+x.id+'\')')+'">'+(lookId()===x.id?'✓ Đang mặc':owned(x.id)?'Mặc trang phục':x.price+' 🪙')+'</button></div>').join('');
  app.innerHTML=H()+'<button class=l onclick="home()">← Menu</button><div class=c><h2>🎭 Ngoại hình nhân vật</h2><p class=mu>Avatar và skin sẽ xuất hiện trong phòng online, đội hình và bảng kết quả.</p><div class=look-preview><div class=look-avatar style="'+lookStyle(lookId())+'"><span>'+pEsc(S.av||'🧙')+'</span><b>'+pEsc(S.nm||'Người chơi')+'</b><small>'+pEsc(className())+' · Lv '+S.lv+'</small></div></div><h3>Avatar</h3><div class=look-grid>'+avs+'</div><h3>Trang phục</h3><div class=look-skins>'+skins+'</div><p class=mu>Vàng: '+S.gold+' 🪙</p></div>';
- app.querySelectorAll('[data-look-skin]').forEach(btn=>btn.addEventListener('click',function(ev){
-  ev.preventDefault();ev.stopPropagation();
-  const id=this.getAttribute('data-look-skin');
-  if(owned(id))window.equipLookSkin(id);else window.buyLookSkin(id);
- }));
 };
 window.pickLookAvatar=function(i){if(!Number.isInteger(i)||!AV[i])return;S.av=AV[i];save();lookScr()};
-let lookPurchaseBusy=false;
-window.buyLookSkin=function(id){
- if(lookPurchaseBusy)return false;
- const x=LOOK.find(v=>v.id===id);
- if(!x||id==='base'){alert('Trang phục không hợp lệ.');return false}
- S.skins=Array.isArray(S.skins)?S.skins:[];
- if(S.skins.includes(id)){S.skin=id;save();lookScr();return true}
- const gold=Number(S.gold);
- if(!Number.isFinite(gold)||gold<x.price){alert('Bạn không đủ vàng để mua trang phục này.');return false}
- lookPurchaseBusy=true;
- const oldGold=S.gold,oldSkins=S.skins.slice(),oldSkin=S.skin;
- try{
-  S.gold=gold-x.price;
-  S.skins=oldSkins.concat(id);
-  S.skin=id;
-  save();
-  lookScr();
-  return true;
- }catch(err){
-  S.gold=oldGold;S.skins=oldSkins;S.skin=oldSkin;
-  try{save()}catch(_){}
-  alert('Mua trang phục chưa thành công. Dữ liệu đã được hoàn tác, hãy thử lại.');
-  console.error('buyLookSkin failed:',err);
-  return false;
- }finally{lookPurchaseBusy=false}
-};
-/* Skin buttons are bound directly after each render inside lookScr. */
-window.__lookBuyClickBound=true;
+window.buyLookSkin=function(id){const x=look(id);if(id==='base'||owned(id)||S.gold<x.price)return alert('Không đủ vàng hoặc skin đã sở hữu.');S.gold-=x.price;S.skins=Array.isArray(S.skins)?S.skins:[];S.skins.push(id);S.skin=id;save();lookScr()};
 window.equipLookSkin=function(id){if(!owned(id))return;S.skin=id;save();lookScr()};
 const cosmeticCss=document.createElement('style');
 cosmeticCss.textContent=`
@@ -192,7 +160,7 @@ cosmeticCss.textContent=`
 .look-pick{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:13px}
 .look-pick span{font-size:2rem}.look-pick.chosen{outline:3px solid var(--gd);transform:translateY(-2px)}
 .look-skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
-.look-skin{display:flex;flex-direction:column;gap:8px;border-radius:15px;padding:12px;color:white;min-height:120px;position:relative;z-index:2;pointer-events:auto}.look-skin button{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.look-skin{display:flex;flex-direction:column;gap:8px;border-radius:15px;padding:12px;color:white;min-height:120px}
 .look-skin small{color:#f2f4ff}.look-preview{display:flex;justify-content:center;padding:15px}
 .look-avatar{width:130px;min-height:125px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:white;padding:9px;animation:lookFloat 2.5s ease-in-out infinite}
 .look-avatar span{font-size:2.8rem;filter:drop-shadow(0 4px 5px #0008)}
@@ -1419,28 +1387,6 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
   const selectedId=(!rootOpen?'root':window.unifiedSelectedSkill||'pw');
   const selectedGroup=groups.find(g=>g.nodes.some(n=>n.id===selectedId));
   const selectedNode=selectedGroup&&selectedGroup.nodes.find(n=>n.id===selectedId);
-  let links='',nodes='';
-  const line=(x1,y1,x2,y2,color,active)=>'<path d="M '+x1+' '+y1+' C '+x1+' '+(y1+45)+', '+x2+' '+(y2-45)+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="'+(active?4:2)+'" stroke-linecap="round" opacity="'+(active?'.95':'.32')+'"/>';
-  core.forEach((n,i)=>{
-   const x=190+i*240,y=coreY,lv=n.level,active=lv>0;
-   links+=line(root.x,root.y+29,x,y-27,'#d8bd7b',rootOpen);
-   nodes+='<g class="skill-map-node '+(active?'is-open':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="31" fill="#14233c" stroke="'+(selectedId===n.id?'#fff0ae':active?'#e3bd70':'#7e8da8')+'" stroke-width="'+(selectedId===n.id?5:3)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="23">'+n.icon+'</text><text x="'+x+'" y="'+(y+52)+'" text-anchor="middle" font-size="12" fill="#edf3ff">'+n.name+'</text><text x="'+x+'" y="'+(y+69)+'" text-anchor="middle" font-size="10" fill="#b8c6dc">Lv '+lv+'/'+n.max+'</text></g>';
-  });
-  groups.forEach((g,gi)=>{
-   const x=branchXs[gi],headY=branchTop-60;
-   links+=line(root.x,root.y+30,x,headY,g.color,rootOpen);
-   nodes+='<g class="skill-map-label"><rect x="'+(x-58)+'" y="'+(headY-24)+'" width="116" height="43" rx="13" fill="#182842" stroke="'+g.color+'" stroke-opacity=".75"/><text x="'+x+'" y="'+(headY+3)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+g.color+'">'+g.icon+' '+g.name+'</text></g>';
-   g.nodes.forEach((n,ni)=>{
-    const y=branchTop+ni*stepY,prev=ni===0?null:g.nodes[ni-1],isOpen=n.kind==='rpg'?Number(S.sx[n.id]||0)>0:!!d[n.id];
-    const canOpen=ni===0?true:(prev.kind==='rpg'?Number(S.sx[prev.id]||0)>0:!!d[prev.id]);
-    const x0=x, y0=ni===0?headY+24:y-stepY+27;
-    const color=g.color;
-    links+=line(x0,y0,x,y-26,color,canOpen||isOpen);
-    nodes+='<g class="skill-map-node '+(isOpen?'is-open':'')+' '+(selectedId===n.id?'is-selected':'')+'" onclick="selectUnifiedSkill(\''+n.id+'\')"><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+(isOpen?'#1d3048':'#111a2b')+'" stroke="'+(selectedId===n.id?'#fff0ae':isOpen?color:'#66748c')+'" stroke-width="'+(selectedId===n.id?5:3)+'" opacity="'+(rootOpen?(canOpen||isOpen?1:.52):.24)+'"/><text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="21" fill="'+(isOpen?color:'#8793a7')+'">'+(n.kind==='extra'?n.icon:(n.icon==='sword'?'⚔':n.icon==='star'?'✦':n.icon==='flame'?'♨':n.icon==='skull'?'☠':n.icon==='heart'?'♥':n.icon==='shield'?'⬟':n.icon==='drop'?'♦':n.icon==='sun'?'☼':n.icon==='bolt'?'ϟ':n.icon==='book'?'▤':n.icon==='gem'?'◆':n.icon==='coin'?'●':n.icon==='rock'?'⬢':'✧'))+'</text><text x="'+x+'" y="'+(y+45)+'" text-anchor="middle" font-size="10" fill="#e7edf7">'+n.name.slice(0,17)+'</text><text x="'+x+'" y="'+(y+61)+'" text-anchor="middle" font-size="9" fill="#aebbd0">'+(n.kind==='rpg'?(Number(S.sx[n.id]||0)+'/'+n.data[4]):(d[n.id]?'ĐÃ MỞ':'T'+(ni+1)))+'</text></g>';
-   });
-  });
-  const rootUnlocked=true;
-  nodes+='<g class="skill-map-root" onclick="unlockSkillRoot()" style="cursor:pointer"><circle cx="'+root.x+'" cy="'+root.y+'" r="31" fill="#2b3150" stroke="'+(rootOpen?'#f0d28a':'#f08a68')+'" stroke-width="4"/><text x="'+root.x+'" y="'+(root.y+7)+'" text-anchor="middle" font-size="24">✦</text><text x="'+root.x+'" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#f3d99f">KHỞI NGUYÊN TRI THỨC</text></g>';
   const totalExtra=Object.keys(d).filter(k=>d[k]).length,totalRpg=TR.filter(n=>Number(S.sx[n[0]]||0)>0).length,totalCore=core.reduce((a,n)=>a+(n.level>0?1:0),0);
   let detail='';
   if(selectedNode&&selectedNode.kind==='rpg'){
@@ -1455,12 +1401,22 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
   }else{
    detail='<div class="skill-map-detail"><div><small>ĐIỂM KHỞI ĐẦU · ROOT NODE</small><h3>✦ Mầm tri thức</h3><p>Mở khóa bốn kỹ năng lõi và bảy đường phát triển. Mỗi node đã mở sẽ dẫn tới tầng nâng cấp tiếp theo.</p><small>'+(rootOpen?'Đã khai mở · tiến trình cũ được giữ nguyên.':'Đây là nâng cấp đầu tiên của toàn bộ cây kỹ năng.')+'</small></div><button '+(rootOpen||Number(S.gold||0)<100?'disabled':'')+' onclick="unlockSkillRoot()">'+(rootOpen?'✓ ĐÃ KHAI MỞ':'KHAI MỞ · 100 🪙')+'</button></div>';
   }
-  const mapHeight=branchTop+5*stepY+90;
-  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và bảy con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header><div class="skill-map-wrap"><svg class="skill-map-svg" viewBox="0 0 1100 '+mapHeight+'" role="img" aria-label="Cây kỹ năng phân nhánh">'+links+nodes+'</svg></div><div class="skill-map-legend"><span>✦ Khởi nguyên</span><span>◉ Đã mở</span><span>○ Chưa mở</span><span>Chọn node để xem nâng cấp</span></div>'+detail+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
+  const glyph={sword:'⚔',star:'✦',flame:'♨',skull:'☠',heart:'♥',shield:'⬟',drop:'♦',sun:'☼',bolt:'ϟ',book:'▤',gem:'◆',coin:'●',rock:'⬢'};
+  const isOpen=n=>n.kind==='rpg'?Number(S.sx[n.id]||0)>0:!!d[n.id];
+  const branch=selectedGroup||groups.find(g=>g.id===window.unifiedBranch)||groups[0];
+  const card=(id,icon,name,sub,open,color)=>'<button class="st-node'+(open?' on':'')+(selectedId===id?' sel':'')+'" style="--c:'+color+'" onclick="selectUnifiedSkill(\''+id+'\')"><u class="ic">'+icon+'</u><span><b>'+pEsc(name)+'</b><small>'+sub+'</small></span></button>';
+  const here=id=>selectedId===id?detail:'';
+  const map='<div class="st-map">'+card('root','✦','Mầm tri thức',rootOpen?'Đã khai mở':'Mở đầu tiên · 100 🪙',rootOpen,'#f0d28a')+here('root')
+   +'<h4>Kỹ năng lõi</h4><div class="st-grid">'+core.map(n=>card(n.id,n.icon,n.name,'Cấp '+n.level+'/'+n.max,n.level>0,'#d8bd7b')).join('')+'</div>'+(selectedId.startsWith('core')?detail:'')
+   +'<h4>Nhánh phát triển</h4><div class="st-tabs">'+groups.map(g=>'<button class="'+(g===branch?'sel':'')+'" style="--c:'+g.color+'" onclick="selectUnifiedBranch(\''+g.id+'\')">'+g.icon+' '+g.name+' <small>'+g.nodes.filter(isOpen).length+'/'+g.nodes.length+'</small></button>').join('')+'</div>'
+   +'<div class="st-chain">'+branch.nodes.map(n=>card(n.id,n.kind==='extra'?n.icon:(glyph[n.icon]||'✧'),n.name,isOpen(n)?(n.kind==='rpg'?'Cấp '+S.sx[n.id]:'Đã mở'):'Chưa mở',isOpen(n),branch.color)+here(n.id)).join('')+'</div></div>';
+  return '<section class="character-skill-tree"><header class="skill-tree-hero"><small>HỆ TIẾN HÓA NHÂN VẬT · ONE CONNECTED SKILL TREE</small><h2>🌌 CÂY KỸ NĂNG</h2><p>Một điểm khởi nguyên, bốn kỹ năng lõi và bảy con đường phát triển. Mở từng tầng để đi sâu hơn.</p><div class="skill-tree-meta"><span>🧙 '+pEsc(cls[0])+'</span><span>✨ Lõi '+totalCore+'/'+core.length+'</span><span>🌿 RPG '+totalRpg+'/'+TR.length+'</span><span>🧬 Tiến hóa '+totalExtra+'/15</span><span>🪙 '+(S.gold||0)+' vàng</span></div></header>'+map+'<div class="skill-map-footer">Tiến trình cũ được giữ nguyên. Các node đã mở vẫn có hiệu lực; node tiếp theo mở theo từng nhánh, không cần học lại từ đầu.</div></section>';
  };
  window.unlockSkillRoot=function(){if(S.skillTreeRoot||Number(S.gold||0)<100)return;S.gold-=100;S.skillTreeRoot=true;save();window.unifiedSelectedSkill='pw';char()};
  window.unifiedSelectedSkill=window.unifiedSelectedSkill||'pw';
- window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;char()};
+ window.selectUnifiedSkill=function(id){window.unifiedSelectedSkill=id;const y=scrollY;char();scrollTo(0,y)};
+  window.selectUnifiedBranch=function(g){window.unifiedBranch=g;const first=g==='atk'||g==='def'||g==='study'||g==='resource'?(TR.find(n=>n[7]===['atk','def','study','resource'].indexOf(g))||[])[0]:g+'1';selectUnifiedSkill(first)};
+  const treeCss=document.createElement('style');treeCss.textContent='.st-map{margin:14px 0;padding:14px;border-radius:18px;background:#111c30;color:#eef3ff}.st-map h4{margin:18px 0 8px;color:#f2d99f}.st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.st-map .st-node{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px;text-align:left;border:2px solid #3a4a68;border-radius:14px;background:#182742;color:#eef3ff;opacity:.7}.st-map .st-node.on{border-color:var(--c);opacity:1}.st-map .st-node.sel{outline:3px solid #fff0ae;opacity:1}.st-node .ic{text-decoration:none;display:inline-block;font-size:22px;width:36px;text-align:center;color:var(--c)}.st-node small{display:block;opacity:.75}.st-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.st-map .st-tabs button{margin:0;padding:8px 10px;border-radius:20px;border:1px solid var(--c);background:transparent;color:#eef3ff}.st-map .st-tabs button.sel{background:var(--c);color:#101a2e;font-weight:800}.st-chain{max-width:460px;margin:auto}.st-chain>.st-node+.st-node,.st-chain>.skill-map-detail+.st-node{margin-top:18px;position:relative}.st-chain>.st-node:not(:first-child):before{content:"";position:absolute;left:27px;top:-20px;height:18px;border-left:3px solid var(--c)}.st-map .skill-map-detail{margin:8px 0;flex-direction:column;align-items:stretch}';document.head.appendChild(treeCss);
  window.upUnifiedTree=function(id){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0))return;const n=TR.find(v=>v[0]===id),lv=Number(S.sx[id]||0),cost=Math.round(35*(lv+1)*(lv+1)*(1-.05*X('cut')));if(!n||lv>=n[4]||Number(S.lv||0)<n[8]||(n[5]&&!(Number(S.sx[n[5]]||0)>0))||Number(S.gold||0)<cost)return;S.gold-=cost;S.sx[id]=lv+1;save();window.unifiedSelectedSkill=id;char()};
  const oldUnifiedCore=window.up;window.upUnifiedCore=function(i){if(!S.skillTreeRoot&&!TR.some(n=>Number(S.sx[n[0]]||0)>0)&&!Object.keys(treeData()).some(k=>treeData()[k]))return;if(typeof oldUnifiedCore==='function')oldUnifiedCore(i);char()};
  window.skillTreeScr=function(){if(typeof window.char==='function'){window.char();const slot=app.querySelector('.character-skill-tree-slot');if(slot){slot.innerHTML=renderCharacterSkillTree();slot.scrollIntoView({behavior:'smooth',block:'start'})}}};
@@ -1526,9 +1482,14 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  syncMotion();document.addEventListener('visibilitychange',syncMotion,{passive:true});
 })();
 
+/* Chỉ số nhân vật dùng cho mọi chế độ PvP: sát thương = ATK - nửa DEF đối thủ (tối thiểu 5% HP đối thủ). */
+const myStats=()=>({pHp:Math.max(1,Math.round(mhp())),pAtk:Math.round(atk()),pDef:Math.round(def())});
+const readStats=pr=>({hp:Math.max(1,Number(pr&&pr.pHp)||100),atk:Number(pr&&pr.pAtk)||20,def:Number(pr&&pr.pDef)||0});
+const hitDmg=(a,t)=>Math.max(Math.ceil(t.hp*.05),Math.round(a.atk-t.def*.5));
+const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));return '<div style="margin:8px 0"><b>'+label+': '+hp+'/'+st.hp+' HP</b> <small>⚔️ '+st.atk+' · 🛡️ '+st.def+'</small><div style="height:14px;border-radius:8px;background:#8884;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:'+(pc>40?'#35b46a':'#e0524d')+'"></div></div></div>'};
+
 /* ===== Chờ đủ điểm cả phòng + PvP sinh tử (trả lời đúng nhanh hơn thì đánh vào máu đối thủ) ===== */
 (function(){
- const HP=100,DMG=20;
  const nameOf=p=>pEsc((p&&p.presence&&p.presence.partyNick)||'Người chơi');
  const send=d=>PARTY&&PARTY.room.emit('party',d).catch(()=>setTimeout(()=>PARTY&&PARTY.room.emit('party',d).catch(()=>{}),800));
 
@@ -1555,15 +1516,14 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  const alive=()=>Object.keys(PARTY.hp).filter(id=>PARTY.hp[id]>0);
  const lock=()=>document.querySelectorAll('.o,#panswer,#panswer+button').forEach(b=>b.disabled=true);
  const note=t=>{const n=document.querySelector('#pvpnote');if(n)n.innerHTML=t};
- const bar=(label,hp)=>'<div style="margin:8px 0"><b>'+label+': '+hp+' HP</b><div style="height:14px;border-radius:8px;background:#8884;overflow:hidden"><div style="height:100%;width:'+hp+'%;background:'+(hp>40?'#35b46a':'#e0524d')+'"></div></div></div>';
- const bars=()=>Object.keys(PARTY.hp).map(id=>bar(id===PARTY.me?'❤️ Bạn':'💀 '+PARTY.names[id],PARTY.hp[id])).join('');
+ const bars=()=>Object.keys(PARTY.hp).map(id=>hpBar(id===PARTY.me?'❤️ Bạn':'💀 '+PARTY.names[id],PARTY.hp[id],PARTY.st[id])).join('');
  const redraw=()=>{const h=document.querySelector('#pvphp');if(h)h.innerHTML=bars()};
  function pvpStart(seed,mode,subject,settings){
   const P=PARTY,ps=partyMembers();if(ps.length<2)return;
   P.mode=mode;P.round=seed;P.state='pvp';P.seconds=(settings&&settings.seconds)||20;
   P.settings={count:30,seconds:P.seconds};P.qs=partyQuestions(seed,subject);P.settings.count=10;
   if(!P.qs.length){P.state='lobby';return partyLobbyDraw()}
-  P.me=ps.find(p=>p.isMe).peer;P.names={};P.hp={};ps.forEach(p=>{P.names[p.peer]=nameOf(p);P.hp[p.peer]=HP});
+  P.me=ps.find(p=>p.isMe).peer;P.names={};P.hp={};P.st={};ps.forEach(p=>{P.names[p.peer]=nameOf(p);P.st[p.peer]=readStats(p.presence);P.hp[p.peer]=P.st[p.peer].hp});
   P.turn=0;P.log={};P.note='Ai trả lời đúng trước sẽ ra đòn!';
   P.room.presence({partyDone:1,partyRound:seed}).catch(()=>{});
   clearInterval(P.watch);
@@ -1620,9 +1580,9 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
    setTimeout(()=>{if(PARTY===P&&P.state==='pvp'&&P.round===round&&P.turn===turn&&!P.locked)hit(foes[0])},8000);
    return;
   }
-  P.hp[target]=Math.max(0,P.hp[target]-DMG);
+  const dmg=hitDmg(P.st[first.peer],P.st[target]);P.hp[target]=Math.max(0,P.hp[target]-dmg);
   const who=id=>id===P.me?'Bạn':P.names[id];
-  pvpNext('⚔️ '+who(first.peer)+' đánh '+who(target)+', trừ '+DMG+' HP.');
+  pvpNext('⚔️ '+who(first.peer)+' đánh '+who(target)+', trừ '+dmg+' HP.');
  }
  function pvpNext(text){
   const P=PARTY,round=P.round;P.locked=true;P.note=text;clearInterval(P.timer);lock();redraw();note(text);
@@ -1640,6 +1600,7 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  const enter=partyEnter;
  partyEnter=async function(c,h){
   await enter(c,h);const P=PARTY;if(!P||P.pvpOn)return;
+  P.room.presence(myStats()).catch(()=>{});
   P.pvpOn=P.room.on('party',m=>{
    const d=m.data||{};if(PARTY!==P||d.type!=='pvp'||d.round!==P.round)return;
    (P.log[d.turn]=P.log[d.turn]||[]).push(typeof d.target==='string'?{peer:m.peer,target:d.target}:{peer:m.peer,ok:d.ok===true});
@@ -1684,14 +1645,14 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  mtSet=function(m){
   set(m);const M=OM;M.pvp=ON.qv===2;if(!M.pvp)return;
   let qs=M.qs,ord=M.ord;['b','c'].forEach(x=>{set(m+x);qs=qs.concat(M.qs);ord=ord.concat(M.ord)});
-  M.pool=qs;M.pord=ord;M.qs=[];M.ord=[];M.hp=100;M.ohp=100;M.log={};M.note='Ai trả lời đúng trước sẽ ra đòn!';
+  M.pool=qs;M.pord=ord;M.qs=[];M.ord=[];M.st=null;M.nr.presence(myStats()).catch(()=>{});M.log={};M.note='Ai trả lời đúng trước sẽ ra đòn!';
   M.nr.on('pvp',msg=>{const d=msg.data||{};(M.log[d.turn]=M.log[d.turn]||[]).push({me:!!msg.isMe,ok:d.ok===true});resolve(M)});
  };
- const bar=(label,hp)=>'<div style="margin:8px 0"><b>'+label+': '+hp+' HP</b><div style="height:14px;border-radius:8px;background:#8884;overflow:hidden"><div style="height:100%;width:'+hp+'%;background:'+(hp>40?'#35b46a':'#e0524d')+'"></div></div></div>';
- const bars=M=>bar('❤️ Bạn',M.hp)+bar('💀 '+esc(M.opp.nick),M.ohp);
+ const bars=M=>hpBar('❤️ Bạn',M.hp,M.st)+hpBar('💀 '+esc(M.opp.nick),M.ohp,M.ost);
  const ask=mtQ;
  mtQ=function(){
   const M=OM;if(!M||!M.pvp)return ask();
+  if(!M.st){const o=mtOpp();M.st=readStats(myStats());M.ost=readStats(o&&o.presence);M.hp=M.st.hp;M.ohp=M.ost.hp}
   const n=M.i%M.pool.length,q=M.pool[n],k=kd(q);
   M.qs[M.i]=q;M.ord[M.i]=M.pord[n];M.locked=false;M.answered=false;M.t0q=Date.now();M.T=k==='f'?25:20;
   const a=k==='c'?M.ord[M.i].map(j=>'<button class=o onclick="rpvpAnswer('+j+')">'+q[3][j]+'</button>').join(''):'<input id=fi autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')rpvpAnswer(this.value)"><button class=b onclick="rpvpAnswer(document.querySelector(\'#fi\').value)">Trả lời</button>';
@@ -1714,7 +1675,7 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
   const L=M.log[M.i]||[],hit=L.find(x=>x.ok);
   if(!hit&&!(L.some(x=>x.me)&&L.some(x=>!x.me)))return;
   M.locked=true;clearInterval(M.qt);lock();
-  if(hit){if(hit.me)M.ohp-=20;else M.hp-=20;M.note=hit.me?'⚔️ Bạn nhanh hơn! Đối thủ mất 20 HP.':'💥 Đối thủ nhanh hơn! Bạn mất 20 HP.'}
+  if(hit){const d=hit.me?hitDmg(M.st,M.ost):hitDmg(M.ost,M.st);if(hit.me)M.ohp=Math.max(0,M.ohp-d);else M.hp=Math.max(0,M.hp-d);M.note=hit.me?'⚔️ Bạn nhanh hơn! Đối thủ mất '+d+' HP.':'💥 Đối thủ nhanh hơn! Bạn mất '+d+' HP.'}
   else M.note='Cả hai đều sai, không ai mất máu.';
   const h=document.querySelector('#rhp'),n=document.querySelector('#rnote');if(h)h.innerHTML=bars(M);if(n)n.textContent=M.note;
   setTimeout(()=>{
