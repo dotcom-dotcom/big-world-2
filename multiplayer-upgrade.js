@@ -1940,8 +1940,16 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  };
  window.nbGo=function(){T.idx++;nbNext()};
 
+ const homeCss=document.createElement('style');homeCss.textContent='.skill-tab-shortcut small,.daily-home-card small{color:rgba(255,255,255,.85)!important;opacity:1!important}';document.head.appendChild(homeCss);
  const hm=home;home=function(){hm();
-  const bt=app.querySelector('button[onclick="map()"]');
-  if(bt&&!app.querySelector('button[onclick="taScr()"]'))bt.insertAdjacentHTML('afterend','<button class=b onclick=taScr()>⏱️ Ôn nhanh 60s</button><button class=b onclick=notebookScr()>📒 Sổ tay lỗi sai'+((S.wr||[]).length?' ('+S.wr.length+')':'')+'</button><button class=b onclick=deepScr(0)>🌋 Vực sâu</button><button class=b onclick=deepScr(1)>🌌 Đỉnh cao</button>');
+  const grid=app.querySelector('.game-home-actions');
+  if(!grid||grid.querySelector('[onclick="taScr()"]'))return;
+  grid.querySelectorAll('button.b').forEach(x=>x.classList.remove('b')); /* chữ trắng trên nền sáng làm mất tên 'Phiêu lưu' */
+  const n=(S.wr||[]).length,card=(fn,ico,t,sub)=>'<button onclick="'+fn+'"><span class="g-ico">'+ico+'</span><span><b>'+t+'</b><small>'+sub+'</small></span></button>';
+  grid.insertAdjacentHTML('beforeend',
+   card('taScr()','⏱️','Ôn nhanh 60 giây','Trả lời thật nhiều câu, lập kỷ lục')+
+   card('notebookScr()','📒','Sổ tay lỗi sai','Ôn lại câu từng làm sai'+(n?' · '+n+' câu':''))+
+   card('deepScr(0)','🌋','Vực sâu','36 màn khó sau mỗi Boss khu vực')+
+   card('deepScr(1)','🌌','Đỉnh cao','Chặng khó nhất, thưởng gấp 2,5 lần'));
  };
 })();
