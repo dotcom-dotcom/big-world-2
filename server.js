@@ -266,36 +266,46 @@ function setRank(uid, d) {
   return null;
 }
 
+/* Trang nặng ~1 MB: nén gzip một lần rồi giữ trong bộ nhớ, và trả 304 nếu trình duyệt đã có bản mới nhất. */
+const zlib = require('zlib');
+const staticCache = new Map();
+function sendStatic(req, res, file, type, transform, missing) {
+  fs.stat(file, (err, st) => {
+    if (err) { res.writeHead(404); return res.end(missing); }
+    let c = staticCache.get(file);
+    const done = () => {
+      const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'ETag': c.etag, 'Vary': 'Accept-Encoding' };
+      if (req.headers['if-none-match'] === c.etag) { res.writeHead(304, headers); return res.end(); }
+      if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        headers['Content-Encoding'] = 'gzip';
+        res.writeHead(200, headers);
+        return res.end(c.gz);
+      }
+      res.writeHead(200, headers);
+      res.end(c.raw);
+    };
+    if (c && c.mtime === st.mtimeMs) return done();
+    fs.readFile(file, (e, b) => {
+      if (e) { res.writeHead(404); return res.end(missing); }
+      const raw = transform(b);
+      c = { mtime: st.mtimeMs, raw, gz: zlib.gzipSync(raw, { level: 9 }), etag: '"' + st.mtimeMs.toString(36) + '-' + raw.length.toString(36) + '"' };
+      staticCache.set(file, c);
+      done();
+    });
+  });
+}
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
 
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
-    fs.readFile(HTML, (e, b) => {
-      if (e) {
-        res.writeHead(404);
-        res.end('Thiếu file index.html cạnh server.js');
-      } else {
-        res.writeHead(200, {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'no-cache'
-        });
-        res.end(b.toString('utf8').replace('</body>', '<script src="/multiplayer-upgrade.js"></script></body>'));
-      }
-    });
+    sendStatic(req, res, HTML, 'text/html; charset=utf-8', b => Buffer.from(b.toString('utf8').replace('</body>', '<script src="/multiplayer-upgrade.js"></script></body>')), 'Thiếu file index.html cạnh server.js');
     return;
   }
 
   if (req.method === 'GET' && p === '/multiplayer-upgrade.js') {
-    fs.readFile(path.join(__dirname, 'multiplayer-upgrade.js'), (e, b) => {
-      if (e) {
-        res.writeHead(404);
-        res.end('Thiếu file multiplayer-upgrade.js');
-      } else {
-        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-        res.end(b);
-      }
-    });
+    sendStatic(req, res, path.join(__dirname, 'multiplayer-upgrade.js'), 'application/javascript; charset=utf-8', b => b, 'Thiếu file multiplayer-upgrade.js');
     return;
   }
 
