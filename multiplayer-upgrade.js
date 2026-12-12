@@ -1869,7 +1869,7 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
 (function(){
  const ok=q=>q&&q.st!=='p'&&q.st!=='x'&&['c','f'].includes(kd(q));
  const wrongList=()=>{S.wr=Array.isArray(S.wr)?S.wr:[];return S.wr.map(id=>Q.find(q=>q.id===id)).filter(ok)};
- const note=(q,good)=>{S.wr=Array.isArray(S.wr)?S.wr:[];S.qs=S.qs||{};const r=S.qs[q.id]||(S.qs[q.id]=[0,0,0]);r[0]=Date.now();
+ const note=(q,good)=>{if(window.__markActive)window.__markActive();S.wr=Array.isArray(S.wr)?S.wr:[];S.qs=S.qs||{};const r=S.qs[q.id]||(S.qs[q.id]=[0,0,0]);r[0]=Date.now();
   if(good){r[1]++;S.wr=S.wr.filter(x=>x!==q.id)}else{r[2]++;if(!S.wr.includes(q.id))S.wr.push(q.id)}};
  const rnd=a=>a[Math.floor(Math.random()*a.length)];
  const html=(q,fn)=>{const k=kd(q);
@@ -1958,7 +1958,7 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
 (function(){
  if(window.__fxScenes)return;window.__fxScenes=1;
  const KEY='dtnt-fx-v1',root=document.documentElement;
- const D={scene:'default',particles:'on',font:'100',trail:'off'};
+ const D={scene:'default',particles:'on',font:'100',trail:'off',panel:'clear'};
  let cfg={...D};try{cfg={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
  const getImg=()=>{try{return localStorage.getItem(KEY+'-img')||''}catch(e){return''}};
@@ -2023,9 +2023,9 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  @keyframes scOrb{50%{transform:translateY(8px) scale(1.04)}}
  #scene-layer canvas{inset:0;width:100%;height:100%}
  #scene-layer.sc-custom{background-size:cover;background-position:center}
- #scene-layer .sc-veil{position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(8,14,30,.28))}
- body[data-scene]:not([data-scene=default]) :is(.c,.game-home-section,.top){background:color-mix(in srgb,var(--pn) 74%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
- body[data-scene]:not([data-scene=default]) :is(.game-home-hero,.hero){opacity:.93}
+ body[data-scene]:not([data-scene=default]) :is(.c,.game-home-section){background:color-mix(in srgb,var(--pn) var(--pa,60%),transparent)}
+ body[data-scene]:not([data-scene=default]) .top{background:none;border:0}
+ body[data-scene]:not([data-scene=default]) .top>*{background:color-mix(in srgb,var(--pn) 78%,transparent);padding:4px 12px;border-radius:999px}
  body[data-scene]:not([data-scene=default]){background-image:none!important}
  .fx-sec{margin:14px 0;padding:12px 0 0;border-top:1px solid var(--ln,#ccd)}
  .fx-sec h3{margin:0 0 4px;font-size:16px}
@@ -2082,15 +2082,26 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
   for(let i=0;i<n;i++)parts.push(mk(type,true));
   raf=requestAnimationFrame(draw);
  }
+ const ACC={forest:['#1f7a52','#4fd194'],mountain:['#35609e','#7fb0f0'],ocean:['#0b6f9c','#5cc8f0'],desert:['#b4571f','#f0a060'],snow:['#3a6ea5','#8cc0f5'],space:['#6d4bd8','#a58bff'],sakura:['#c0457a','#ff9cc4'],city:['#8a3fd0','#ff6ad5'],custom:['#1f7a6a','#46c2a8']};
+ const ink=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]>.42?'#10162e':'#ffffff'};
+ const PA={solid:'94%',mid:'74%',clear:'54%'};
+ function adapt(){
+  const id=cfg.scene,n=night(),a=ACC[id];
+  if(id==='default'||!a){root.style.removeProperty('--ac');root.style.removeProperty('--ac-ink')}
+  else{const c=a[n?1:0];root.style.setProperty('--ac',c);root.style.setProperty('--ac-ink',ink(c))}
+  let pa=PA[cfg.panel]||PA.clear;if(id==='custom'&&cfg.panel==='clear')pa='76%';
+  root.style.setProperty('--pa',pa);
+ }
  function render(){
   const id=cfg.scene,s=SC[id],n=night();
+  adapt();
   document.body.dataset.scene=id;
   if(layer){layer.remove();layer=null;cv=null}stop();
   if(!s||id==='default')return;
   layer=document.createElement('div');layer.id='scene-layer';
   if(id==='custom'){
    const im=getImg();if(!im){cfg.scene='default';save();return render()}
-   layer.className='sc-custom';layer.style.backgroundImage='url("'+im+'")';layer.innerHTML='<div class=sc-veil></div>';
+   layer.className='sc-custom';layer.style.backgroundImage='url("'+im+'")';
   }else{
    layer.innerHTML='<div class=sc-sky style="background:'+s.sky[n?1:0]+'"></div><div class=sc-orb style="--orb:'+s.orb[n?1:0]+';--orb-glow:'+(n?'#cfd8ff55':'#fff3b088')+'"></div>'+(s.planet?'<div class=sc-planet></div>':'')+
     s.layers(n).map(l=>'<div class=sc-l style="height:'+l[1]+'%;background-image:'+uri(l[0])+';--t:'+l[2]+'s"></div>').join('')+'<canvas></canvas>';
@@ -2220,5 +2231,526 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
   }
  }).observe(app,{childList:true});
 
+ window.__fx={cfg,SC,save,render,applyFont,getImg,resizeToDataUrl,KEY,D};
  applyFont();render();
+})();
+
+/* ===== Gói câu hỏi bổ sung (Hóa, Sinh, Sử, Văn, Tin, Kiến thức chung, Tiếng Anh) ===== */
+(function(){
+ const N=[
+  /* ---- Hóa học ---- */
+  [2,1,"Hạt mang điện dương trong nguyên tử là:",["electron","proton","neutron","photon"],1,"Proton mang điện tích dương, electron mang điện âm, neutron không mang điện."],
+  [2,1,"Số hiệu nguyên tử Z của một nguyên tố bằng:",["số neutron","số proton","số khối","số lớp electron"],1,"Z = số proton = số electron (trong nguyên tử trung hòa)."],
+  [2,2,"Cấu hình electron của nguyên tử Na (Z = 11) là:",["1s²2s²2p⁶3s¹","1s²2s²2p⁵3s²","1s²2s²2p⁶3s²","1s²2s²2p⁴3s³"],0,"11 electron: 2 + 8 + 1 → 1s²2s²2p⁶3s¹."],
+  [2,2,"Trong một chu kì, theo chiều tăng của điện tích hạt nhân, độ âm điện nói chung:",["giảm dần","tăng dần","không đổi","giảm rồi tăng"],1,"Độ âm điện tăng dần từ trái sang phải trong chu kì."],
+  [2,1,"Liên kết trong phân tử NaCl là liên kết:",["ion","cộng hóa trị không phân cực","cộng hóa trị phân cực","kim loại"],0,"Na nhường electron cho Cl tạo ion Na⁺ và Cl⁻, liên kết bằng lực hút tĩnh điện."],
+  [2,2,"Liên kết trong phân tử H₂O là liên kết:",["ion","cộng hóa trị phân cực","cộng hóa trị không phân cực","hydrogen giữa các nguyên tử"],1,"O có độ âm điện lớn hơn H nên cặp electron chung lệch về O."],
+  [2,2,"Số oxi hóa của lưu huỳnh trong H₂SO₄ là:",["+2","+4","+6","−2"],2,"2(+1) + x + 4(−2) = 0 → x = +6."],
+  [2,1,"Trong phản ứng oxi hóa – khử, chất khử là chất:",["nhận electron","nhường electron","không thay đổi số oxi hóa","luôn là kim loại"],1,"Chất khử nhường electron, số oxi hóa tăng."],
+  [2,1,"Các nguyên tố nhóm VIIA được gọi là:",["kim loại kiềm","halogen","khí hiếm","kim loại kiềm thổ"],1,"Nhóm VIIA gồm F, Cl, Br, I… gọi là halogen."],
+  [2,2,"Khí clo tác dụng với dung dịch NaOH ở nhiệt độ thường tạo ra nước:",["Javel (Gia-ven)","vôi trong","cường toan","oxi già"],0,"Cl₂ + 2NaOH → NaCl + NaClO + H₂O; hỗn hợp NaCl, NaClO là nước Javel."],
+  [2,2,"Phản ứng tỏa nhiệt có biến thiên enthalpy ΔH:",["ΔH < 0","ΔH > 0","ΔH = 0","không xác định"],0,"Phản ứng tỏa nhiệt giải phóng năng lượng ra môi trường nên ΔH < 0."],
+  [2,2,"Yếu tố nào sau đây KHÔNG làm tăng tốc độ phản ứng?",["Tăng nhiệt độ","Tăng nồng độ chất phản ứng","Dùng chất xúc tác","Giảm nhiệt độ"],3,"Giảm nhiệt độ làm giảm tốc độ phản ứng."],
+  [2,1,"Lớp electron thứ hai (lớp L) chứa tối đa bao nhiêu electron?",["2","8","18","32"],1,"Lớp thứ n chứa tối đa 2n² electron: 2·2² = 8."],
+  [2,1,"Các đồng vị của cùng một nguyên tố có cùng số proton nhưng khác nhau về số:",["electron","neutron","lớp electron","điện tích hạt nhân"],1,"Đồng vị khác nhau số neutron nên khác số khối."],
+  [2,2,"Phân tử nào sau đây có liên kết cộng hóa trị không phân cực?",["HCl","H₂O","Cl₂","NaCl"],2,"Cl₂ gồm hai nguyên tử giống nhau nên cặp electron chung không bị lệch."],
+  [2,1,"Điện tích hạt nhân của nguyên tử sắt (Z = 26) là:",["+26","−26","+56","+30"],0,"Điện tích hạt nhân bằng +Z."],
+  [2,2,"Khối lượng mol nguyên tử của clo (làm tròn đến một chữ số thập phân) là bao nhiêu g/mol?",null,["35,5","35.5"],"Nguyên tử khối trung bình của Cl là 35,5."],
+  [2,2,"Nguyên tố có Z = 17 thuộc nhóm nào?",["IA","VA","VIIA","VIIIA"],2,"Cấu hình 1s²2s²2p⁶3s²3p⁵, có 7 electron lớp ngoài cùng → nhóm VIIA."],
+  [2,3,"Trong dãy HF, HCl, HBr, HI, axit có tính axit mạnh nhất là:",["HF","HCl","HBr","HI"],3,"Tính axit tăng từ HF đến HI."],
+  [2,1,"Công thức hóa học của muối ăn là gì?",null,["NaCl"],"Muối ăn là natri clorua."],
+  [2,2,"Số mol của 5,6 gam sắt (M = 56 g/mol) là bao nhiêu?",null,["0,1","0.1"],"n = m/M = 5,6/56 = 0,1 mol."],
+  [2,3,"Ở điều kiện chuẩn (25 °C, 1 bar), 1 mol khí bất kì chiếm thể tích bao nhiêu lít? (làm tròn 2 chữ số thập phân)",null,["24,79","24.79"],"Thể tích mol khí ở điều kiện chuẩn là 24,79 L/mol."],
+  [2,2,"Trong phản ứng Fe + CuSO₄ → FeSO₄ + Cu, chất oxi hóa là:",["Fe","CuSO₄ (ion Cu²⁺)","FeSO₄","Cu"],1,"Cu²⁺ nhận electron từ Fe để thành Cu nên là chất oxi hóa."],
+  [2,2,"Nguyên tố có cấu hình electron 1s²2s²2p⁶3s²3p⁵ là:",["kim loại","phi kim","khí hiếm","á kim"],1,"Có 7 electron lớp ngoài cùng nên dễ nhận thêm 1 electron: phi kim."],
+  [2,1,"Quy tắc octet cho rằng nguyên tử có xu hướng đạt cấu hình bền vững với bao nhiêu electron ở lớp ngoài cùng?",["2","4","8","18"],2,"Cấu hình 8 electron ở lớp ngoài cùng giống khí hiếm."],
+  [2,2,"Phân tử nào sau đây có liên kết ba giữa hai nguyên tử?",["O₂","N₂","H₂","Cl₂"],1,"Phân tử N₂ có N≡N (liên kết ba)."],
+
+  /* ---- Sinh học ---- */
+  [3,1,"Đơn vị cấu trúc và chức năng cơ bản của mọi sinh vật là:",["mô","cơ quan","tế bào","phân tử"],2,"Mọi sinh vật đều được cấu tạo từ tế bào."],
+  [3,1,"Bào quan thực hiện quang hợp ở tế bào thực vật là:",["ti thể","lục lạp","ribosome","không bào"],1,"Lục lạp chứa diệp lục để hấp thụ ánh sáng."],
+  [3,1,"“Nhà máy năng lượng” của tế bào là:",["ti thể","lysosome","lưới nội chất","bộ máy Golgi"],0,"Ti thể thực hiện hô hấp tế bào, tạo ATP."],
+  [3,2,"Thành phần chính của màng sinh chất là:",["tinh bột và cellulose","phospholipid và protein","DNA và RNA","đường đôi và nước"],1,"Màng sinh chất có lớp kép phospholipid cùng protein."],
+  [3,1,"Đơn phân cấu tạo nên protein là:",["nucleotide","amino acid","glucose","acid béo"],1,"Protein là chuỗi các amino acid."],
+  [3,1,"Đơn phân cấu tạo nên DNA là:",["amino acid","nucleotide","monosaccharide","glycerol"],1,"DNA gồm các nucleotide A, T, G, C."],
+  [3,1,"Chất xúc tác sinh học trong tế bào là:",["hormone","enzyme","vitamin","kháng thể"],1,"Enzyme làm tăng tốc độ phản ứng và không bị biến đổi sau phản ứng."],
+  [3,1,"Quá trình phân bào giúp cơ thể đa bào lớn lên và thay thế tế bào già là:",["giảm phân","nguyên phân","thụ tinh","trao đổi chất"],1,"Nguyên phân tạo hai tế bào con giống hệt tế bào mẹ."],
+  [3,1,"Bộ nhiễm sắc thể lưỡng bội của người là 2n = 46. Giao tử của người có bao nhiêu nhiễm sắc thể?",null,["23"],"Giao tử mang bộ đơn bội n = 23."],
+  [3,2,"Phân tử năng lượng chính được tạo ra trong hô hấp tế bào là:",["ATP","DNA","RNA","ADN polymerase"],0,"ATP là “đồng tiền năng lượng” của tế bào."],
+  [3,3,"Pha sáng của quang hợp tạo ra những sản phẩm nào cung cấp cho pha tối?",["ATP và NADPH","CO₂ và H₂O","glucose và O₂","tinh bột và nước"],0,"Pha sáng tạo ATP, NADPH (và giải phóng O₂)."],
+  [3,3,"Pha tối của quang hợp diễn ra ở:",["màng tilacoit","chất nền (stroma) của lục lạp","ti thể","nhân tế bào"],1,"Chu trình Calvin diễn ra trong stroma."],
+  [3,2,"Vận chuyển chất từ nơi có nồng độ thấp đến nơi có nồng độ cao, cần tiêu tốn năng lượng, gọi là:",["khuếch tán","thẩm thấu","vận chuyển chủ động","vận chuyển thụ động"],2,"Vận chuyển chủ động ngược chiều gradien nồng độ, cần ATP."],
+  [3,1,"Sự di chuyển của nước qua màng bán thấm từ nơi có nồng độ chất tan thấp đến nơi có nồng độ chất tan cao gọi là:",["thẩm thấu","khuếch tán","ẩm bào","thực bào"],0,"Đó là hiện tượng thẩm thấu."],
+  [3,2,"Điểm khác biệt cơ bản của tế bào nhân sơ so với tế bào nhân thực là:",["không có màng sinh chất","chưa có nhân hoàn chỉnh (không có màng nhân)","không có ribosome","không có DNA"],1,"Tế bào nhân sơ chưa có màng nhân bao bọc vật chất di truyền."],
+  [3,1,"Các sinh vật tự dưỡng quang hợp như cây xanh thuộc giới:",["Nấm","Động vật","Thực vật","Khởi sinh"],2,"Giới Thực vật gồm các sinh vật nhân thực, đa bào, tự dưỡng quang hợp."],
+  [3,2,"Ở kì giữa của nguyên phân, các nhiễm sắc thể:",["phân li về hai cực","xếp thành một hàng ở mặt phẳng xích đạo","bắt đầu tháo xoắn","nhân đôi"],1,"Kì giữa: nhiễm sắc thể đóng xoắn cực đại và xếp một hàng ở giữa tế bào."],
+  [3,2,"Công thức phân tử của glucose là gì?",null,["C6H12O6","c6h12o6"],"Glucose là đường đơn có công thức C₆H₁₂O₆."],
+  [3,1,"Bào quan nào tổng hợp protein?",["ribosome","lysosome","ti thể","lục lạp"],0,"Ribosome là nơi diễn ra tổng hợp protein."],
+  [3,2,"Sữa chua được làm ra nhờ quá trình lên men do:",["nấm men","vi khuẩn lactic","virus","tảo lục"],1,"Vi khuẩn lactic chuyển đường lactose thành acid lactic."],
+  [3,2,"Cấu tạo cơ bản của virus gồm:",["tế bào chất và nhân","vỏ protein và lõi acid nucleic","màng sinh chất và ribosome","thành tế bào và nhân"],1,"Virus chưa có cấu tạo tế bào: vỏ capsid và lõi DNA hoặc RNA."],
+  [3,1,"Bên ngoài màng sinh chất của tế bào thực vật có:",["thành tế bào bằng cellulose","vỏ nhầy","lông roi","chất nền ngoại bào"],0,"Thành tế bào thực vật cấu tạo chủ yếu bằng cellulose."],
+  [3,2,"Nguyên phân từ một tế bào mẹ tạo ra hai tế bào con có bộ nhiễm sắc thể:",["giảm một nửa","giống tế bào mẹ","gấp đôi tế bào mẹ","hoàn toàn khác nhau"],1,"Nguyên phân giữ nguyên bộ nhiễm sắc thể 2n."],
+  [3,2,"Giảm phân tạo ra các tế bào con (giao tử) có bộ nhiễm sắc thể:",["2n","n","4n","3n"],1,"Giảm phân làm số nhiễm sắc thể giảm đi một nửa."],
+  [3,3,"Diệp lục hấp thụ mạnh nhất ánh sáng có màu:",["xanh lục","đỏ và xanh tím","vàng","da cam"],1,"Diệp lục hấp thụ nhiều ở vùng ánh sáng đỏ và xanh tím, phản xạ ánh sáng xanh lục."],
+
+  /* ---- Lịch sử ---- */
+  [4,1,"Ngô Quyền đánh tan quân Nam Hán trên sông Bạch Đằng vào năm nào?",null,["938"],"Chiến thắng Bạch Đằng năm 938 mở ra thời kì độc lập lâu dài."],
+  [4,1,"Nhà nước Văn Lang do các vua nào đứng đầu?",["An Dương Vương","Hùng Vương","Triệu Đà","Lý Nam Đế"],1,"Văn Lang là nhà nước đầu tiên của người Việt, đứng đầu là Hùng Vương, đóng đô ở Phong Châu."],
+  [4,1,"Cuộc khởi nghĩa của Hai Bà Trưng nổ ra vào năm nào?",null,["40"],"Mùa xuân năm 40, Hai Bà Trưng phất cờ khởi nghĩa chống quân Đông Hán."],
+  [4,1,"Ai là người lãnh đạo khởi nghĩa Lam Sơn?",["Lê Lợi","Trần Hưng Đạo","Quang Trung","Lý Thường Kiệt"],0,"Lê Lợi cùng Nguyễn Trãi lãnh đạo khởi nghĩa Lam Sơn (1418–1427)."],
+  [4,2,"Năm 1010, Lý Công Uẩn quyết định dời đô từ Hoa Lư về:",["Phú Xuân","Thăng Long","Phong Châu","Cổ Loa"],1,"Chiếu dời đô đưa kinh đô về Đại La, sau đổi tên Thăng Long."],
+  [4,1,"Ba lần kháng chiến chống quân Mông – Nguyên diễn ra dưới triều đại nào?",["Lý","Trần","Lê sơ","Nguyễn"],1,"Nhà Trần ba lần đánh thắng quân Mông – Nguyên (1258, 1285, 1287–1288)."],
+  [4,2,"Hội nghị Diên Hồng được triệu tập dưới triều vua nào?",["Trần Nhân Tông","Lý Thái Tổ","Lê Thánh Tông","Quang Trung"],0,"Vua Trần Nhân Tông hỏi ý kiến các bô lão về kế sách đánh giặc."],
+  [4,2,"Người sáng lập nhà Hồ (1400) là:",["Hồ Quý Ly","Trần Thủ Độ","Lê Hoàn","Mạc Đăng Dung"],0,"Hồ Quý Ly lập nhà Hồ, đặt quốc hiệu Đại Ngu."],
+  [4,2,"Bộ luật thành văn đầu tiên của nước ta, ban hành thời Lý, có tên là:",["Quốc triều hình luật","Hình thư","Hoàng Việt luật lệ","Luật Gia Long"],1,"Hình thư ban hành năm 1042 dưới thời vua Lý Thái Tông."],
+  [4,2,"Văn Miếu được xây dựng ở Thăng Long vào năm 1070 dưới triều vua nào?",["Lý Thánh Tông","Trần Thái Tông","Lê Thái Tổ","Nguyễn Huệ"],0,"Lý Thánh Tông cho dựng Văn Miếu thờ Khổng Tử."],
+  [4,1,"Công cụ lao động chủ yếu của người nguyên thủy ở giai đoạn đầu làm bằng:",["đồng","sắt","đá","gỗ nung"],2,"Thời đại đồ đá là giai đoạn dài nhất của xã hội nguyên thủy."],
+  [4,2,"Chữ viết của người Ai Cập cổ đại có đặc điểm là chữ:",["tượng hình","chữ cái Latinh","chữ Hán","chữ Phạn"],0,"Chữ tượng hình (hieroglyph) khắc trên đá hoặc viết trên giấy papyrus."],
+  [4,1,"Kim tự tháp là công trình kiến trúc nổi tiếng của quốc gia cổ đại nào?",["Ai Cập","Hy Lạp","La Mã","Ấn Độ"],0,"Các kim tự tháp là lăng mộ của pharaoh Ai Cập."],
+  [4,2,"Thể chế nhà nước của thành quốc Aten (Hy Lạp cổ đại) là:",["quân chủ chuyên chế","dân chủ chủ nô","phong kiến phân quyền","cộng hòa tư sản"],1,"Aten nổi tiếng với nền dân chủ chủ nô."],
+  [4,2,"Bốn phát minh nổi tiếng của Trung Quốc thời cổ trung đại gồm giấy, kĩ thuật in, la bàn và:",["thuốc súng","máy hơi nước","đồng hồ nước","điện thoại"],0,"Giấy, in, la bàn và thuốc súng."],
+  [4,3,"Đế quốc Tây La Mã sụp đổ vào năm nào?",null,["476"],"Năm 476, người Giéc-man lật đổ hoàng đế cuối cùng của Tây La Mã."],
+  [4,2,"Vương quốc Phù Nam hình thành ở khu vực nào của Việt Nam ngày nay?",["Đồng bằng sông Hồng","Đồng bằng sông Cửu Long","Tây Nguyên","Duyên hải miền Trung"],1,"Phù Nam phát triển ở đồng bằng sông Cửu Long (thế kỉ I – VII)."],
+  [4,2,"Lý Bí lập nước Vạn Xuân năm 544 sau cuộc khởi nghĩa bắt đầu vào năm:",null,["542"],"Khởi nghĩa Lý Bí nổ ra năm 542, đến 544 ông xưng Lý Nam Đế, đặt tên nước là Vạn Xuân."],
+  [4,2,"Phùng Hưng được nhân dân tôn xưng là:",["Bố Cái Đại Vương","Trưng Vương","Mai Hắc Đế","Lý Nam Đế"],0,"Phùng Hưng khởi nghĩa cuối thế kỉ VIII, được suy tôn là Bố Cái Đại Vương."],
+  [4,2,"Năm 905, Khúc Thừa Dụ giành quyền tự chủ bằng cách:",["đánh bại quân Nam Hán trên sông Bạch Đằng","chiếm thành Tống Bình, được triều đình Đường phong chức Tiết độ sứ","lập nước Vạn Xuân","đánh đuổi quân Minh"],1,"Khúc Thừa Dụ nắm quyền ở Tĩnh Hải quân, mở đầu thời tự chủ."],
+  [4,2,"Trận Bạch Đằng năm 1288 đánh bại quân Mông – Nguyên do ai chỉ huy?",["Trần Hưng Đạo","Lê Lợi","Ngô Quyền","Lý Thường Kiệt"],0,"Trần Quốc Tuấn (Trần Hưng Đạo) chỉ huy quân dân nhà Trần."],
+  [4,2,"Bộ luật nổi tiếng của vua Lê Thánh Tông còn gọi là:",["Luật Hồng Đức (Quốc triều hình luật)","Hình thư","Luật Gia Long","Hoàng Việt luật lệ"],0,"Quốc triều hình luật thời Lê sơ còn gọi là Luật Hồng Đức."],
+  [4,2,"Quốc hiệu Đại Việt được đặt vào thời vua nào?",["Lý Thánh Tông","Đinh Tiên Hoàng","Trần Thái Tông","Lê Thái Tổ"],0,"Năm 1054 vua Lý Thánh Tông đổi quốc hiệu thành Đại Việt."],
+
+  /* ---- Ngữ văn ---- */
+  [5,1,"Tác giả của “Truyện Kiều” là:",["Nguyễn Du","Nguyễn Trãi","Nguyễn Đình Chiểu","Hồ Xuân Hương"],0,"Nguyễn Du viết Truyện Kiều (tên gốc: Đoạn trường tân thanh)."],
+  [5,1,"“Bình Ngô đại cáo” là tác phẩm của:",["Nguyễn Trãi","Lý Thường Kiệt","Trần Quốc Tuấn","Lê Thánh Tông"],0,"Nguyễn Trãi viết năm 1428, được xem là bản tuyên ngôn độc lập thứ hai."],
+  [5,2,"“Hịch tướng sĩ” do ai sáng tác?",["Trần Quốc Tuấn","Nguyễn Trãi","Lý Thường Kiệt","Quang Trung"],0,"Trần Quốc Tuấn viết để khích lệ tướng sĩ trước cuộc kháng chiến chống Mông – Nguyên."],
+  [5,2,"“Cung oán ngâm khúc” là tác phẩm của:",["Nguyễn Gia Thiều","Đặng Trần Côn","Nguyễn Du","Phạm Đình Hổ"],0,"Nguyễn Gia Thiều sáng tác khúc ngâm bằng thể song thất lục bát."],
+  [5,1,"Thể thơ thất ngôn bát cú có bao nhiêu câu trong một bài?",null,["8","tám"],"Một bài gồm 8 câu, mỗi câu 7 chữ."],
+  [5,1,"Thể thơ lục bát gồm các cặp câu có số chữ lần lượt là:",["6 và 8","7 và 7","5 và 7","8 và 6"],0,"Câu sáu rồi đến câu tám."],
+  [5,1,"Ca dao thuộc loại hình văn học nào?",["Văn học dân gian","Văn học viết","Văn học hiện đại","Văn học nước ngoài"],0,"Ca dao là lời thơ trữ tình dân gian."],
+  [5,1,"“Tấm Cám” thuộc thể loại:",["truyện cổ tích","sử thi","truyện ngụ ngôn","thần thoại"],0,"Tấm Cám là truyện cổ tích thần kì."],
+  [5,2,"Sử thi “Đăm Săn” là của dân tộc:",["Ê-đê","Kinh","Tày","Chăm"],0,"Đăm Săn là sử thi anh hùng nổi tiếng của người Ê-đê ở Tây Nguyên."],
+  [5,1,"Nhà thơ được gọi là “Bà chúa thơ Nôm” là:",["Hồ Xuân Hương","Đoàn Thị Điểm","Bà Huyện Thanh Quan","Ngô Chi Lan"],0,"Hồ Xuân Hương nổi tiếng với thơ Nôm đậm chất dân gian."],
+  [5,2,"“Nhật kí trong tù” là tập thơ của:",["Hồ Chí Minh","Tố Hữu","Xuân Diệu","Huy Cận"],0,"Tập thơ chữ Hán Hồ Chí Minh sáng tác trong thời gian bị giam ở Trung Quốc (1942–1943)."],
+  [5,1,"Câu “Mặt trời xuống biển như hòn lửa” sử dụng biện pháp tu từ nào?",["So sánh","Nhân hóa","Hoán dụ","Nói quá"],0,"“như” là từ so sánh."],
+  [5,2,"“Nam quốc sơn hà” thường được coi là:",["bản tuyên ngôn độc lập đầu tiên của dân tộc","bài ca dao","truyện thần thoại","vở chèo"],0,"Bài thơ gắn với cuộc kháng chiến chống Tống thời Lý."],
+  [5,2,"Tác phẩm “Chuyện người con gái Nam Xương” trích từ tập:",["Truyền kì mạn lục","Vũ trung tùy bút","Thượng kinh kí sự","Chinh phụ ngâm"],0,"Nguyễn Dữ viết Truyền kì mạn lục."],
+  [5,1,"Tác giả “Lão Hạc” là:",["Nam Cao","Ngô Tất Tố","Nguyễn Công Hoan","Vũ Trọng Phụng"],0,"Nam Cao là nhà văn hiện thực xuất sắc."],
+  [5,1,"Có bao nhiêu phương thức biểu đạt cơ bản thường học?",["4","5","6","7"],2,"Tự sự, miêu tả, biểu cảm, nghị luận, thuyết minh, hành chính – công vụ."],
+  [5,1,"“Con cò đi đón cơn mưa” là ví dụ về biện pháp tu từ nào?",["Nhân hóa","So sánh","Ẩn dụ","Điệp ngữ"],0,"Gán hành động của người cho con vật: nhân hóa."],
+  [5,2,"Thành ngữ “Ăn quả nhớ kẻ trồng cây” nói về:",["lòng biết ơn","sự chăm chỉ","tính tiết kiệm","lòng dũng cảm"],0,"Phải nhớ ơn người đã giúp mình."],
+  [5,2,"“Vợ nhặt” là truyện ngắn của:",["Kim Lân","Nam Cao","Nguyễn Tuân","Tô Hoài"],0,"Kim Lân viết về nạn đói năm 1945."],
+  [5,2,"“Số đỏ” là tiểu thuyết của:",["Vũ Trọng Phụng","Nam Cao","Nguyên Hồng","Ngô Tất Tố"],0,"Vũ Trọng Phụng là cây bút trào phúng nổi tiếng."],
+  [5,2,"Bài thơ “Tây Tiến” là của nhà thơ:",["Quang Dũng","Tố Hữu","Chế Lan Viên","Huy Cận"],0,"Quang Dũng viết năm 1948 về đoàn binh Tây Tiến."],
+  [5,3,"“Đại Việt sử kí toàn thư” là bộ sử do ai chủ trì biên soạn đầu tiên (thế kỉ XV) ?",["Ngô Sĩ Liên","Lê Văn Hưu","Phan Huy Chú","Nguyễn Trãi"],0,"Ngô Sĩ Liên biên soạn Đại Việt sử kí toàn thư dưới thời Lê sơ (hoàn thành 1479)."],
+
+  /* ---- Tin học ---- */
+  [6,1,"1 byte bằng bao nhiêu bit?",null,["8","tám"],"1 byte = 8 bit."],
+  [6,1,"Đổi số nhị phân 1010 sang hệ thập phân được kết quả là bao nhiêu?",null,["10","mười"],"1·8 + 0·4 + 1·2 + 0·1 = 10."],
+  [6,1,"Hệ nhị phân chỉ dùng những chữ số nào?",["0 và 1","1 và 2","0 đến 9","0 đến 7"],0,"Máy tính biểu diễn dữ liệu bằng bit 0 và 1."],
+  [6,1,"Thiết bị nào sau đây là thiết bị vào?",["Chuột","Màn hình","Máy in","Loa"],0,"Chuột đưa dữ liệu vào máy tính."],
+  [6,1,"Windows, Linux, macOS thuộc loại phần mềm nào?",["Hệ điều hành","Trình duyệt","Phần mềm soạn thảo","Phần mềm diệt virus"],0,"Hệ điều hành quản lí phần cứng và chạy các ứng dụng."],
+  [6,1,"Python là ngôn ngữ lập trình thuộc loại nào?",["Ngôn ngữ bậc cao","Ngôn ngữ máy","Hợp ngữ (assembly)","Ngôn ngữ đánh dấu"],0,"Python là ngôn ngữ bậc cao, dễ đọc, dễ học."],
+  [6,1,"Lệnh nào dùng để in nội dung ra màn hình trong Python?",["print()","input()","show()","write()"],0,"print() hiển thị dữ liệu."],
+  [6,1,"Kết quả của biểu thức Python 2**3 là bao nhiêu?",null,["8"],"Toán tử ** là lũy thừa: 2³ = 8."],
+  [6,2,"Kết quả của biểu thức Python 7 // 2 là bao nhiêu?",null,["3"],"// là phép chia lấy phần nguyên."],
+  [6,2,"Kết quả của biểu thức Python 7 % 2 là bao nhiêu?",null,["1"],"% là phép chia lấy phần dư."],
+  [6,2,"Giá trị 3.14 trong Python thuộc kiểu dữ liệu nào?",["int","float","str","bool"],1,"Số có phần thập phân là kiểu float."],
+  [6,1,"Câu lệnh nào dùng để lặp với số lần xác định trước?",["for","if","def","import"],0,"Vòng lặp for thường dùng với range()."],
+  [6,1,"Từ khóa nào dùng để rẽ nhánh theo điều kiện trong Python?",["if","for","while","print"],0,"Cấu trúc điều kiện dùng if – elif – else."],
+  [6,2,"Mật khẩu an toàn nên:",["dài, kết hợp chữ hoa, chữ thường, số và kí hiệu","là ngày sinh của bạn","chỉ gồm 4 chữ số","giống nhau ở mọi tài khoản"],0,"Mật khẩu mạnh khó đoán và không dùng lại nhiều nơi."],
+  [6,2,"Lừa đảo giả mạo trang web hoặc tin nhắn để lấy thông tin cá nhân gọi là:",["phishing","firewall","backup","cache"],0,"Phishing đánh lừa người dùng nhập thông tin vào trang giả."],
+  [6,1,"Địa chỉ của một trang web (ví dụ https://example.com) gọi là:",["URL","IP","CPU","RAM"],0,"URL là địa chỉ tài nguyên trên Internet."],
+  [6,2,"Giao thức truyền trang web có mã hóa an toàn là:",["HTTPS","FTP","HTTP","SMTP"],0,"HTTPS mã hóa dữ liệu giữa trình duyệt và máy chủ."],
+  [6,2,"Thuật toán là:",["dãy hữu hạn các bước rõ ràng để giải quyết một bài toán","một chương trình viết bằng Python","một loại phần cứng","tên của một ngôn ngữ lập trình"],0,"Thuật toán có tính hữu hạn, xác định và cho kết quả đúng."],
+  [6,2,"1 KB (kilobyte) bằng bao nhiêu byte (theo cách tính nhị phân)?",null,["1024"],"1 KB = 2¹⁰ = 1024 byte."],
+  [6,2,"Bộ nhớ nào bị mất dữ liệu khi tắt nguồn điện?",["RAM","Ổ cứng SSD","USB","Thẻ nhớ"],0,"RAM là bộ nhớ tạm thời, mất dữ liệu khi mất điện."],
+  [6,1,"Chữ viết tắt AI trong công nghệ là gì?",["Trí tuệ nhân tạo","Internet vạn vật","Điện toán đám mây","Thực tế ảo"],0,"AI = Artificial Intelligence."],
+  [6,1,"CPU là:",["bộ xử lí trung tâm","bộ nhớ ngoài","thiết bị ra","phần mềm hệ thống"],0,"CPU thực hiện các lệnh của chương trình."],
+  [6,2,"Biến trong lập trình là:",["vùng nhớ có tên dùng để lưu trữ giá trị","một dấu phép toán","một loại tệp","một lỗi cú pháp"],0,"Biến cho phép lưu và thay đổi giá trị trong chương trình."],
+  [6,2,"Kết quả của len(\"Python\") trong Python là bao nhiêu?",null,["6"],"Chuỗi “Python” có 6 kí tự."],
+  [6,1,"Hàm nào dùng để nhập dữ liệu từ bàn phím trong Python?",["input()","scan()","read()","get()"],0,"input() trả về chuỗi người dùng nhập."],
+
+  /* ---- Kiến thức chung ---- */
+  [7,1,"Thủ đô của Nhật Bản là thành phố nào?",["Tokyo","Osaka","Kyoto","Nagoya"],0,"Tokyo là thủ đô của Nhật Bản."],
+  [7,1,"Đại dương lớn nhất thế giới là:",["Thái Bình Dương","Đại Tây Dương","Ấn Độ Dương","Bắc Băng Dương"],0,"Thái Bình Dương chiếm khoảng một phần ba diện tích Trái Đất."],
+  [7,1,"Hành tinh lớn nhất trong Hệ Mặt Trời là:",["Sao Mộc","Sao Thổ","Trái Đất","Sao Hải Vương"],0,"Sao Mộc (Jupiter) có khối lượng lớn nhất."],
+  [7,1,"Đỉnh núi cao nhất Việt Nam là:",["Fansipan","Ngọc Linh","Tây Côn Lĩnh","Bạch Mã"],0,"Fansipan cao khoảng 3143 m, được gọi là “nóc nhà Đông Dương”."],
+  [7,1,"Thủ đô của nước Pháp là:",["Paris","Lyon","Marseille","Nice"],0,"Paris là thủ đô của Pháp."],
+  [7,2,"Người nổi tiếng với việc hoàn thiện và phổ biến bóng đèn sợi đốt là:",["Thomas Edison","Isaac Newton","Albert Einstein","Nikola Tesla"],0,"Thomas Edison cải tiến bóng đèn sợi đốt thực dụng."],
+  [7,1,"Nước được cấu tạo từ những nguyên tố nào?",["Hydro và oxy","Hydro và nitơ","Oxy và carbon","Carbon và nitơ"],0,"Công thức H₂O."],
+  [7,1,"Châu lục lớn nhất thế giới là:",["châu Á","châu Phi","châu Mỹ","châu Âu"],0,"Châu Á có diện tích và dân số lớn nhất."],
+  [7,2,"Kim loại nào ở thể lỏng ở nhiệt độ phòng?",["Thủy ngân","Sắt","Đồng","Nhôm"],0,"Thủy ngân (Hg) là kim loại lỏng ở điều kiện thường."],
+  [7,1,"Một đội bóng đá có bao nhiêu cầu thủ trên sân (kể cả thủ môn)?",null,["11","mười một"],"Mỗi đội có 11 cầu thủ trên sân."],
+  [7,1,"Thế vận hội Olympic mùa hè tổ chức bao nhiêu năm một lần?",null,["4","bốn"],"Cứ bốn năm một lần."],
+  [7,1,"Công trình biểu tượng của Paris là:",["tháp Eiffel","tháp nghiêng Pisa","tượng Nữ thần Tự do","Đấu trường La Mã"],0,"Tháp Eiffel hoàn thành năm 1889."],
+  [7,1,"Vịnh Hạ Long thuộc tỉnh nào của Việt Nam?",["Quảng Ninh","Hải Phòng","Thanh Hóa","Quảng Bình"],0,"Vịnh Hạ Long ở Quảng Ninh, là di sản thiên nhiên thế giới."],
+  [7,2,"Kinh đô Huế là kinh đô của triều đại nào?",["Nhà Nguyễn","Nhà Lý","Nhà Trần","Nhà Lê"],0,"Huế là kinh đô nhà Nguyễn (1802–1945)."],
+  [7,1,"Quốc khánh nước Cộng hòa xã hội chủ nghĩa Việt Nam là ngày:",["2 tháng 9","30 tháng 4","19 tháng 8","1 tháng 5"],0,"Ngày 2/9/1945 Chủ tịch Hồ Chí Minh đọc Tuyên ngôn độc lập."],
+  [7,2,"Tốc độ ánh sáng trong chân không xấp xỉ bao nhiêu nghìn km/s? (làm tròn)",null,["300","300000"],"c ≈ 3·10⁸ m/s = 300 000 km/s."],
+  [7,1,"Hành tinh gần Mặt Trời nhất là:",["Sao Thủy","Sao Kim","Trái Đất","Sao Hỏa"],0,"Sao Thủy (Mercury)."],
+  [7,1,"Ngôn ngữ chính thức của Brazil là:",["tiếng Bồ Đào Nha","tiếng Tây Ban Nha","tiếng Anh","tiếng Pháp"],0,"Brazil từng là thuộc địa của Bồ Đào Nha."],
+  [7,1,"Kim tự tháp Giza nằm ở quốc gia nào?",["Ai Cập","Mexico","Hy Lạp","Ấn Độ"],0,"Giza ở gần Cairo, Ai Cập."],
+  [7,1,"Cơ quan bơm máu đi khắp cơ thể là:",["tim","phổi","gan","thận"],0,"Tim co bóp đẩy máu vào hệ tuần hoàn."],
+  [7,1,"Đơn vị đo tần số là:",["Hz","N","J","W"],0,"Hertz (Hz) = số dao động trong một giây."],
+  [7,1,"Một năm nhuận có bao nhiêu ngày?",null,["366"],"Năm nhuận có thêm ngày 29/2."],
+  [7,1,"Châu lục nhỏ nhất thế giới là:",["châu Đại Dương","châu Âu","châu Nam Cực","châu Phi"],0,"Châu Đại Dương có diện tích nhỏ nhất."],
+  [7,1,"Gấu trúc khổng lồ sống chủ yếu ở quốc gia nào?",["Trung Quốc","Ấn Độ","Nhật Bản","Việt Nam"],0,"Gấu trúc là biểu tượng của Trung Quốc."],
+
+  /* ---- Tiếng Anh ---- */
+  [8,1,"She ___ to school every day.",["go","goes","going","gone"],1,"Chủ ngữ ngôi thứ ba số ít ở thì hiện tại đơn: goes."],
+  [8,1,"They ___ football yesterday.",["play","plays","played","playing"],2,"Yesterday → thì quá khứ đơn: played."],
+  [8,1,"The plural of “child” is:",["childs","children","childes","childrens"],1,"Child → children (danh từ bất quy tắc)."],
+  [8,1,"The opposite of “hot” is:",null,["cold"],"hot ↔ cold."],
+  [8,2,"I have lived here ___ 2015.",["for","since","in","at"],1,"Since + mốc thời gian; for + khoảng thời gian."],
+  [8,2,"If it rains tomorrow, we ___ at home.",["stay","will stay","stayed","would stay"],1,"Câu điều kiện loại 1: If + hiện tại đơn, will + V."],
+  [8,1,"The comparative form of “good” is:",["gooder","better","best","more good"],1,"good → better → best."],
+  [8,1,"He is ___ than his brother.",["tall","taller","tallest","more tall"],1,"Tính từ ngắn: thêm -er."],
+  [8,1,"The past tense of “buy” is:",null,["bought"],"buy – bought – bought."],
+  [8,1,"There ___ a book on the table.",["is","are","be","were"],0,"There is + danh từ số ít."],
+  [8,2,"She is interested ___ music.",["in","on","at","for"],0,"be interested in."],
+  [8,2,"I'm looking forward to ___ you.",["see","seeing","saw","seen"],1,"look forward to + V-ing."],
+  [8,2,"The novel ___ by Nam Cao.",["wrote","was written","has wrote","is writing"],1,"Câu bị động quá khứ: was/were + V3."],
+  [8,3,"He asked me where I ___.",["live","lived","am living","will live"],1,"Câu tường thuật lùi thì: live → lived."],
+  [8,1,"A synonym of “big” is:",["small","large","thin","short"],1,"big ≈ large."],
+  [8,1,"How ___ students are there in your class?",["much","many","a lot","few of"],1,"Dùng many với danh từ đếm được số nhiều."],
+  [8,1,"She is ___ honest girl.",["a","an","the","(không dùng mạo từ)"],1,"honest bắt đầu bằng âm nguyên âm /ɒ/ nên dùng an."],
+  [8,2,"I didn't go out ___ it was raining.",["because","so","but","although"],0,"because chỉ nguyên nhân."],
+  [8,2,"Look! The bus ___.",["comes","is coming","came","has come"],1,"Look! → thì hiện tại tiếp diễn."],
+  [8,2,"The past participle of “write” is:",null,["written"],"write – wrote – written."],
+  [8,3,"Neither Tom nor his friends ___ here.",["is","are","was","be"],1,"Động từ chia theo chủ ngữ gần nhất (his friends)."],
+  [8,2,"The man ___ lives next door is a doctor.",["who","which","whose","where"],0,"who thay thế cho người, làm chủ ngữ."],
+  [8,3,"I wish I ___ a bird.",["am","was","were","will be"],2,"Câu ước không có thật ở hiện tại: wish + were."],
+  [8,2,"“Unless” có nghĩa là:",["if not","because","although","when"],0,"Unless = if … not."],
+  [8,3,"She suggested ___ to the cinema.",["go","going","to go","went"],1,"suggest + V-ing."],
+  [8,2,"The phrasal verb “give up” means:",["bắt đầu","từ bỏ","hy vọng","trao tặng"],1,"give up = stop trying, từ bỏ."],
+  [8,3,"I ___ breakfast when the phone rang.",["had","was having","have had","am having"],1,"Hành động đang diễn ra thì bị xen ngang: quá khứ tiếp diễn."]
+ ];
+ const seen=new Set(Q.map(q=>String(q[2]).trim().toLowerCase()));
+ let added=0;
+ N.forEach(q=>{const k=String(q[2]).trim().toLowerCase();if(seen.has(k))return;seen.add(k);Q.push(q);added++});
+ const used=new Set(Q.filter(q=>q.id).map(q=>q.id));
+ Q.forEach(q=>{if(q.id)return;let h=5381;for(const c of q[0]+'|'+q[2])h=((h<<5)+h+c.charCodeAt(0))>>>0;let id='U'+h.toString(36);while(used.has(id))id+='x';used.add(id);q.id=id});
+ window.__packAdded=added;
+})();
+
+/* ===== 📊 Thống kê học tập và 🔥 Chuỗi ngày học ===== */
+(function(){
+ const day=t=>{const d=new Date(t==null?Date.now():t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const ensure=()=>{if(!S.act||typeof S.act!=='object')S.act={};if(!S.stk||typeof S.stk!=='object')S.stk={n:0,best:0,last:'',claimed:[]};if(!Array.isArray(S.stk.claimed))S.stk.claimed=[]};
+ const MS=[[3,150,0],[7,400,2],[14,900,5],[30,2500,12]];
+ function mark(c){
+  ensure();const d=day(),st=S.stk;S.act[d]=(S.act[d]||0)+(c||1);
+  if(st.last!==d){st.n=st.last===day(Date.now()-864e5)?(st.n||0)+1:1;if(st.n===1)st.claimed=[];st.last=d;st.best=Math.max(st.best||0,st.n)}
+  const keys=Object.keys(S.act).sort();while(keys.length>60)delete S.act[keys.shift()];
+ }
+ window.__markActive=mark;
+ const cur=()=>{ensure();const st=S.stk,d=day();return st.last===d||st.last===day(Date.now()-864e5)?st.n||0:0};
+ window.__cur=cur;
+ const _ans=ans;ans=function(){const was=B&&B.ph;const r=_ans.apply(this,arguments);try{if(was!=='f'&&B&&B.ph==='f'){mark();save()}}catch(e){}return r};
+
+ /* Tính cả câu trả lời trong phòng riêng, PvP và đấu hạng vào chuỗi/thống kê hoạt động. */
+ ['partyAnswer','pvpAnswer','rpvpAnswer','mtAns'].forEach(nm=>{
+  const fn=window[nm];if(typeof fn!=='function')return;let t=0;
+  window[nm]=function(){const r=fn.apply(this,arguments);const now=Date.now();if(now-t>700){t=now;try{mark();save()}catch(e){}}return r};
+ });
+ window.streakScr=function(){
+  ensure();const st=S.stk,n=cur(),today=S.act[day()]||0;
+  const dots=[...Array(14)].map((_,i)=>{const t=day(Date.now()-(13-i)*864e5),on=(S.act[t]||0)>0;return '<span title="'+t+'" style="display:inline-block;width:22px;height:22px;margin:3px;border-radius:50%;background:'+(on?'#f08a24':'#8884')+';box-shadow:'+(on?'0 0 8px #f08a2488':'none')+'"></span>'}).join('');
+  app.innerHTML=H()+'<button class=l onclick=home()>← Menu</button><div class=c><h2>🔥 Chuỗi học '+n+' ngày</h2><p class=mu>Mỗi ngày chỉ cần trả lời ít nhất 1 câu hỏi để giữ chuỗi. Kỷ lục của bạn: <b>'+(st.best||0)+'</b> ngày. Hôm nay đã trả lời: <b>'+today+'</b> câu.</p><div>'+dots+'</div><p class=mu>14 ngày gần nhất (cam là có học)</p></div>'+
+  '<div class=c><h3>🎁 Quà mốc chuỗi</h3>'+MS.map(m=>{const done=st.claimed.includes(m[0]),can=n>=m[0]&&!done;return '<div class=row style="margin:8px 0"><span>'+m[0]+' ngày · +'+m[1]+' vàng'+(m[2]?' · +'+m[2]+' quặng':'')+'</span>'+(done?'<small>✓ Đã nhận</small>':'<button '+(can?'class=b':'disabled')+' onclick="streakClaim('+m[0]+')">'+(can?'Nhận':'Chưa đủ')+'</button>')+'</div>'}).join('')+'</div>';
+ };
+ window.streakClaim=function(m){
+  ensure();const r=MS.find(x=>x[0]===m);if(!r||S.stk.claimed.includes(m)||cur()<m)return;
+  S.stk.claimed.push(m);S.gold=(S.gold||0)+r[1];S.ore=(S.ore||0)+r[2];save();streakScr();
+ };
+
+ window.statsScr=function(){
+  ensure();const sub=new Map(Q.map(q=>[q.id,q[0]])),R=SJ.map(()=>0),Wr=SJ.map(()=>0),seen=SJ.map(()=>0),tot=SJ.map((_,i)=>Q.filter(q=>q[0]===i&&q.st!=='p'&&q.st!=='x').length);
+  Object.keys(S.qs||{}).forEach(id=>{const i=sub.get(id);if(i==null)return;const r=S.qs[id];R[i]+=r[1]||0;Wr[i]+=r[2]||0;if((r[1]||0)+(r[2]||0)>0)seen[i]++});
+  const all=R.reduce((a,v)=>a+v,0),bad=Wr.reduce((a,v)=>a+v,0),acc=all+bad?Math.round(100*all/(all+bad)):0;
+  let weak=-1,wa=101;SJ.forEach((_,i)=>{const n=R[i]+Wr[i];if(n>=5){const a=100*R[i]/n;if(a<wa){wa=a;weak=i}}});
+  const bar=(pc,col)=>'<div style="height:10px;border-radius:6px;background:#8883;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:'+col+';transition:width .8s"></div></div>';
+  const days=[...Array(7)].map((_,i)=>{const t=day(Date.now()-(6-i)*864e5);return [t.slice(5),S.act[t]||0]}),mx=Math.max(5,...days.map(d=>d[1]));
+  app.innerHTML=H()+'<button class=l onclick=home()>← Menu</button><div class=c><h2>📊 Thống kê học tập</h2><p>Đã trả lời đúng <b>'+all+'</b> · sai <b>'+bad+'</b> · chính xác <b>'+acc+'%</b> · chuỗi học <b>'+cur()+'</b> ngày</p>'+
+  (weak>=0?'<p>🎯 Môn nên ôn thêm: <b>'+pEsc(SJ[weak][0])+'</b> (chính xác '+Math.round(wa)+'%) <button class=b onclick="statsPractice('+weak+')">Luyện ngay</button></p>':'<p class=mu>Trả lời thêm vài câu mỗi môn (từ 5 câu) để game gợi ý môn cần ôn.</p>')+'</div>'+
+  '<div class=c><h3>Theo từng môn</h3>'+SJ.map((j,i)=>{const n=R[i]+Wr[i],a=n?Math.round(100*R[i]/n):0;return '<div style="margin:12px 0"><div class=row><b>'+j[1]+' '+pEsc(j[0])+'</b><small>'+(n?a+'% đúng · '+R[i]+'/'+n:'chưa có dữ liệu')+' · đã gặp '+seen[i]+'/'+tot[i]+' câu</small></div>'+bar(a,a>=75?'#35b46a':a>=50?'#e0a030':'#e0524d')+'</div>'}).join('')+'</div>'+
+  '<div class=c><h3>7 ngày gần nhất (số câu đã trả lời)</h3><div style="display:flex;gap:8px;align-items:flex-end;height:120px">'+days.map(d=>'<div style="flex:1;text-align:center"><div style="height:'+Math.round(90*d[1]/mx)+'px;min-height:3px;border-radius:6px 6px 0 0;background:linear-gradient(#f0b840,#f08a24)"></div><small>'+d[0]+'</small><br><small>'+d[1]+'</small></div>').join('')+'</div></div>';
+ };
+ window.statsPractice=function(i){taScr();const c=document.querySelector('#tasub input[value="'+i+'"]');if(c)c.checked=true};
+
+ const hm=home;home=function(){hm();
+  const g=app.querySelectorAll('.game-home-actions')[1];
+  if(!g||g.querySelector('[onclick="statsScr()"]'))return;
+  const card=(fn,ico,t,sub)=>'<button onclick="'+fn+'"><span class="g-ico">'+ico+'</span><span><b>'+t+'</b><small>'+sub+'</small></span></button>';
+  g.insertAdjacentHTML('beforeend',card('streakScr()','🔥','Chuỗi ngày học',cur()?cur()+' ngày liên tiếp · nhận quà theo mốc':'Học mỗi ngày để nhận quà')+card('statsScr()','📊','Thống kê học tập','Độ chính xác từng môn, môn cần ôn'));
+ };
+})();
+
+/* ===== Giao diện v2: tab Giao diện, nút đổi màu theo nền, gọn trên điện thoại, logo, cài ứng dụng ===== */
+(function(){
+ const root=document.documentElement,OLD='dtnt-ui-settings-v1';
+ const PAL={teal:['#6fa9ae','#79b5b5','#285e65'],blue:['#547cae','#7198c4','#244e80'],violet:['#786ba8','#9b8bc2','#514477'],rose:['#b87582','#d4979f','#884957'],amber:['#a98750','#c5a66e','#765a2e']};
+ const DEF={theme:'light',accent:'teal',background:'aurora',motion:'full',sidebar:'wide'};
+ const readOld=()=>{try{return {...DEF,...JSON.parse(localStorage.getItem(OLD)||'{}')}}catch(e){return {...DEF}}};
+ function applyOld(c){
+  root.dataset.theme=c.theme;root.dataset.motion=c.motion;root.dataset.background=c.background;document.body.dataset.bg=c.background;
+  const p=PAL[c.accent]||PAL.teal;root.style.setProperty('--nav-a',p[0]);root.style.setProperty('--nav-b',p[1]);root.style.setProperty('--nav-ink',p[2]);
+  document.body.classList.toggle('ui-motion-off',c.motion==='off');document.body.classList.toggle('ui-motion-soft',c.motion==='soft');
+  try{localStorage.setItem(OLD,JSON.stringify(c))}catch(e){}
+ }
+ const setOld=(k,v)=>{const c=readOld();c[k]=v;applyOld(c)};
+
+ /* ---- CSS: nút luôn nhìn rõ trên mọi nền và cả hai chế độ sáng/tối; gọn trên điện thoại ---- */
+ const st=document.createElement('style');st.id='ui2-css';
+ st.textContent=`
+ /* tên game ở góc phải, số liệu người chơi bên trái (chừa chỗ nút menu) */
+ .top{flex-direction:row-reverse;align-items:center;padding-left:58px;font-family:inherit}
+ .top b{display:inline-flex;align-items:center;gap:8px;font-size:1rem;text-align:right}
+ .top b img.logo{width:26px;height:26px;border-radius:7px}
+ body:not(.ui-motion-off) .top b{background-image:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;animation:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important}
+ /* nút chính đổi theo màu nền, chữ tự chọn đen/trắng cho đủ tương phản */
+ body .b{background:var(--ac);color:var(--ac-ink,var(--bg));border-color:color-mix(in srgb,var(--ac) 70%,#000);box-shadow:0 2px 0 color-mix(in srgb,var(--ac) 60%,#000)}
+ body .b:disabled{box-shadow:none}
+ /* nút thường: nền đặc, chữ theo chế độ sáng/tối, không bao giờ chìm vào nền cảnh */
+ body #app button:not([class]){background:var(--tb);color:var(--ink);border:1px solid var(--ln)}
+ body #app .l{background:var(--tb);color:var(--ink);border:1px solid var(--ln);border-radius:999px;padding:6px 14px}
+ body .o,body .tile{background:color-mix(in srgb,var(--pn) 96%,transparent);color:var(--ink)}
+ body #app button:disabled{opacity:.55}
+ /* thẻ chọn chế độ: chữ luôn đọc được ở cả hai chế độ */
+ .game-home-actions button b,.game-home-actions button small{color:var(--ink)!important}
+ .game-home-actions button small{color:var(--mu)!important}
+ :root[data-theme=dark] .game-home-actions button{background:linear-gradient(145deg,#232c52,#1b2240)!important;border-color:#3b4780!important}
+ :root[data-theme=dark] .game-home-actions .g-ico{background:#2f3a6c!important}
+ .game-home-section h2,.game-home-section>p{color:var(--ink)}
+ /* chữ phụ luôn đọc được: thẻ kỹ năng nền tối, chữ nhỏ không dưới 12px, màu hạng trên nền sáng */
+ .st-map small,.st-node small{color:#cbd5f1!important;opacity:1!important}
+ #app small{font-size:max(12px,.8rem)}
+ .st-tabs button.sel small{color:#101a2e!important}
+ .card.mini .cr,.card.mini b,.game-home-kicker{font-size:12px!important}
+ :root[data-theme=light] #app [style*="#b08d57"],:root[data-theme=light] #app [style*="#b8c0cc"],:root[data-theme=light] #app [style*="#e6b34e"],:root[data-theme=light] #app [style*="#6fd3d0"]{filter:brightness(.6) saturate(1.3)}
+ .chip{border-radius:999px;padding:8px 14px;margin:3px;background:var(--tb);color:var(--ink);border:1px solid var(--ln)}
+ body #app .chip.on{background:var(--ac);color:var(--ac-ink,var(--bg));border-color:var(--ac);font-weight:700}
+ .ui2 h3{margin:16px 0 4px}
+ .ui2 .row2{display:flex;flex-wrap:wrap;gap:2px}
+ .ui2 .dot{width:34px;height:34px;border-radius:50%;margin:4px;padding:0;border:3px solid transparent}
+ .ui2 .dot.on{border-color:var(--ink)}
+ /* điện thoại: ít nút hơn, nút lớn dễ bấm */
+ @media(max-width:640px){
+  .w{padding:8px}
+  .game-home-hero button[onclick="partyMenu()"]{display:none}
+  .game-home-hero{padding:16px!important}
+  .game-home-hero h1{font-size:1.45rem!important}
+  .game-home-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .game-home-actions button{padding:12px 10px!important;min-height:64px;margin:0!important}
+  .game-home-actions button small{display:none!important}
+  .game-home-actions .g-ico{width:36px!important;height:36px!important;font-size:20px!important}
+  .game-home-actions button b{font-size:.95rem}
+  .game-home-section{padding:12px!important}
+  #app button:not(.rl):not(.pip):not(.dot){min-height:42px}
+  input,select,textarea{font-size:16px!important}
+  .top{padding-left:54px;font-size:.85rem}
+  .top b{font-size:.9rem}
+  .fx-tiles{grid-template-columns:repeat(3,1fr)!important}
+ }
+ @supports(height:100dvh){#app.w{min-height:100dvh}}
+ `;
+ document.head.appendChild(st);
+
+ /* ---- logo ở thanh trên và menu ---- */
+ const logo=()=>{document.querySelectorAll('.top b:not([data-logo])').forEach(b=>{b.dataset.logo=1;b.innerHTML='<img class=logo src=/icon.svg alt=""> Đấu Trường Tri Thức'})};
+ const appEl=document.getElementById('app');
+ if(appEl)new MutationObserver(logo).observe(appEl,{childList:true});
+ logo();
+
+ /* ---- cài ứng dụng (PWA) ---- */
+ let dp=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+ addEventListener('appinstalled',()=>{dp=null});
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ window.installApp=async function(){
+  if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;return}
+  alert(ios()?'Trên iPhone/iPad: mở bằng Safari, bấm nút Chia sẻ (hình vuông có mũi tên) rồi chọn “Thêm vào Màn hình chính”.':'Mở menu của trình duyệt (dấu ⋮ hoặc ⋯) rồi chọn “Cài đặt ứng dụng” hoặc “Thêm vào màn hình chính”.');
+ };
+ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+
+ /* ---- tab Giao diện (thay cho cửa sổ nổi) ---- */
+ const chip=(g,v,label,cur)=>'<button class="chip'+(String(cur)===String(v)?' on':'')+'" data-g="'+g+'" data-v="'+v+'">'+label+'</button>';
+ window.uiScr=function(){
+  const X=window.__fx,o=readOld(),c=X.cfg;
+  app.innerHTML=H()+'<button class=l onclick=home()>← Menu</button><div class="c ui2"><h2>🎨 Giao diện</h2>'+
+  '<h3>Chế độ</h3><div class=row2>'+chip('old:theme','light','☀️ Sáng',o.theme)+chip('old:theme','dark','🌙 Tối',o.theme)+'</div>'+
+  '<h3>Chủ đề cảnh</h3><div class="fx-tiles">'+Object.keys(X.SC).map(id=>'<button type=button class="fx-tile'+(c.scene===id?' on':'')+'" data-scene="'+id+'" style="background:'+X.SC[id].prev+'"><span>'+X.SC[id].ico+'</span><b>'+X.SC[id].name+'</b></button>').join('')+'</div>'+
+  '<div id=ui2-up style="'+(c.scene==='custom'?'':'display:none')+'"><input type=file accept="image/*" id=ui2-file> <button id=ui2-clr>Xóa ảnh</button></div>'+
+  '<h3>Độ trong của khung</h3><div class=row2>'+chip('fx:panel','solid','Đặc',c.panel)+chip('fx:panel','mid','Vừa',c.panel)+chip('fx:panel','clear','Trong (thấy nền rõ)',c.panel)+'</div>'+
+  '<h3>Hiệu ứng chuyển động</h3><div class=row2>'+chip('old:motion','full','Đầy đủ',o.motion)+chip('old:motion','soft','Nhẹ nhàng',o.motion)+chip('old:motion','off','Tắt',o.motion)+'</div>'+
+  '<h3>Hạt trên nền (lá, tuyết, sao…)</h3><div class=row2>'+chip('fx:particles','on','Bật',c.particles)+chip('fx:particles','off','Tắt',c.particles)+'</div>'+
+  '<h3>Cỡ chữ</h3><div class=row2>'+chip('fx:font','90','Nhỏ',c.font)+chip('fx:font','100','Vừa',c.font)+chip('fx:font','112','Lớn',c.font)+chip('fx:font','125','Rất lớn',c.font)+'</div>'+
+  '<h3>Vệt sáng theo chuột (máy tính)</h3><div class=row2>'+chip('fx:trail','off','Tắt',c.trail)+chip('fx:trail','on','Bật',c.trail)+'</div>'+
+  '<h3>Màu thanh menu</h3><div class=row2>'+Object.keys(PAL).map(k=>'<button class="dot'+(o.accent===k?' on':'')+'" data-g="old:accent" data-v="'+k+'" style="background:'+PAL[k][2]+'" aria-label="'+k+'"></button>').join('')+'</div>'+
+  '<h3>Nền màu (khi không dùng cảnh)</h3><div class=row2>'+chip('old:background','aurora','Cực quang',o.background)+chip('old:background','sunset','Hoàng hôn',o.background)+chip('old:background','forest','Xanh lá',o.background)+chip('old:background','none','Trơn',o.background)+'</div>'+
+  (standalone()?'':'<h3>Ứng dụng</h3><p class=mu>Cài game lên màn hình chính để mở nhanh như một ứng dụng.</p><button class=b onclick=installApp()>📲 Cài ứng dụng</button>')+
+  '<p style="margin-top:18px"><button id=ui2-reset>Đặt lại giao diện</button></p></div>';
+ };
+ document.addEventListener('click',e=>{
+  const sb=e.target.closest&&e.target.closest('#world-settings-launch');
+  if(sb){e.stopImmediatePropagation();e.preventDefault();
+   const nav=document.getElementById('world-sidebar'),tg=document.getElementById('world-menu-toggle');if(nav&&nav.classList.contains('ws-open')&&tg)tg.click();
+   if(typeof B!=='undefined'&&B&&B.iv)clearInterval(B.iv);uiScr();return}
+  const X=window.__fx;if(!X)return;
+  const ch=e.target.closest&&e.target.closest('#app [data-g]');
+  if(ch){
+   const [kind,k]=ch.dataset.g.split(':'),v=ch.dataset.v;
+   if(kind==='old')setOld(k,v);else{X.cfg[k]=v;X.save();if(k==='font')X.applyFont();X.render()}
+   ch.parentElement.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x===ch));return}
+  const t=e.target.closest&&e.target.closest('#app .fx-tile');
+  if(t){
+   const id=t.dataset.scene,up=document.getElementById('ui2-up');X.cfg.scene=id;
+   document.querySelectorAll('#app .fx-tile').forEach(x=>x.classList.toggle('on',x===t));
+   if(up)up.style.display=id==='custom'?'':'none';
+   if(id==='custom'&&!X.getImg()){const f=document.getElementById('ui2-file');if(f)f.click();return}
+   X.save();X.render();return}
+  if(e.target.id==='ui2-clr'){try{localStorage.removeItem(X.KEY+'-img')}catch(x){}if(X.cfg.scene==='custom'){X.cfg.scene='default';X.save();X.render();document.querySelectorAll('#app .fx-tile').forEach(x=>x.classList.toggle('on',x.dataset.scene==='default'))}return}
+  if(e.target.id==='ui2-reset'){
+   Object.assign(X.cfg,X.D);X.save();applyOld({...DEF,theme:readOld().theme});X.applyFont();X.render();uiScr()}
+ },true);
+ document.addEventListener('change',async e=>{
+  if(e.target.id!=='ui2-file')return;const X=window.__fx,f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const d=await X.resizeToDataUrl(f);localStorage.setItem(X.KEY+'-img',d);X.cfg.scene='custom';X.save();X.render();document.querySelectorAll('#app .fx-tile').forEach(x=>x.classList.toggle('on',x.dataset.scene==='custom'))}
+  catch(err){alert('Không dùng được ảnh này. Hãy thử ảnh khác hoặc nhỏ hơn.')}
+ });
+
+ /* ---- menu chính gọn hơn: gộp thẻ trùng ---- */
+ const hm=home;home=function(){hm();
+  const g=app.querySelectorAll('.game-home-actions');if(g.length<2)return;
+  const q=(gr,fn)=>gr.querySelector('[onclick="'+fn+'"]'),g0=g[0],g1=g[1];
+  const deep=q(g0,'deepScr(0)');
+  if(deep&&!deep.dataset.done){deep.dataset.done=1;const sp=deep.querySelectorAll('span');if(sp[1]){sp[1].innerHTML='<b>Chặng khó</b><small>Vực sâu &amp; Đỉnh cao · 72 màn</small>'}const g2=deep.querySelector('.g-ico');if(g2)g2.textContent='🌋'}
+  const d1=q(g0,'deepScr(1)');if(d1)d1.remove();
+  const nb=q(g0,'notebookScr()');if(nb)g1.appendChild(nb);
+  const sk=q(g1,'streakScr()');if(sk)sk.remove();
+  [...g1.querySelectorAll('button')].forEach(b=>{if(/^char\(/.test(b.getAttribute('onclick')||''))b.remove()});
+  if(!standalone()&&!q(g1,'installApp()'))g1.insertAdjacentHTML('beforeend','<button onclick="installApp()"><span class="g-ico">📲</span><span><b>Cài ứng dụng</b><small>Mở nhanh từ màn hình chính</small></span></button>');
+ };
+ /* Thống kê: thêm lối vào chuỗi ngày học */
+ const _st=window.statsScr;
+ if(_st)window.statsScr=statsScr=function(){_st();const c=app.querySelector('.c'),n=window.__cur?window.__cur():0;if(c)c.insertAdjacentHTML('beforeend','<p><button onclick=streakScr()>🔥 Chuỗi học '+n+' ngày · xem quà theo mốc</button></p>')};
+})();
+
+/* ===== Gói câu hỏi bổ sung 2 (không có Toán) ===== */
+(function(){
+ const N=[
+  /* ---- Vật lí ---- */
+  [1,1,"Đơn vị của lực trong hệ SI là:",["newton (N)","jun (J)","oát (W)","pascal (Pa)"],0,"Lực đo bằng newton, kí hiệu N."],
+  [1,1,"Đơn vị của công trong hệ SI là:",["jun (J)","newton (N)","oát (W)","kilôgam (kg)"],0,"Công đo bằng jun."],
+  [1,1,"Đơn vị của công suất trong hệ SI là:",["oát (W)","jun (J)","niutơn (N)","vôn (V)"],0,"Công suất đo bằng oát, 1 W = 1 J/s."],
+  [1,2,"Theo định luật II Newton, biểu thức nào đúng?",["F = ma","F = mv","F = m/a","F = a/m"],0,"Gia tốc tỉ lệ thuận với lực tác dụng và tỉ lệ nghịch với khối lượng: a = F/m."],
+  [1,2,"Vật có khối lượng 5 kg ở nơi có g = 10 m/s² thì trọng lượng là bao nhiêu niutơn?",null,["50"],"P = mg = 5·10 = 50 N."],
+  [1,2,"Động năng của vật khối lượng 2 kg chuyển động với vận tốc 3 m/s là bao nhiêu jun?",null,["9"],"Wđ = ½mv² = ½·2·3² = 9 J."],
+  [1,1,"Chuyển động thẳng đều có gia tốc bằng:",["0","hằng số khác 0","tăng dần","giảm dần"],0,"Vận tốc không đổi nên gia tốc a = 0."],
+  [1,2,"Định luật I Newton cho biết vật không chịu lực tác dụng (hoặc các lực cân bằng) sẽ:",["giữ nguyên trạng thái đứng yên hoặc chuyển động thẳng đều","luôn chuyển động chậm dần","luôn dừng lại","quay tròn đều"],0,"Đó là quán tính của vật."],
+  [1,2,"Động lượng của vật được tính bằng công thức:",["p = mv","p = m/v","p = ma","p = mgh"],0,"Động lượng có đơn vị kg·m/s."],
+
+  /* ---- Hóa học ---- */
+  [2,1,"Khí nào làm đục nước vôi trong?",["CO₂","O₂","N₂","H₂"],0,"CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O."],
+  [2,1,"Dung dịch có pH nhỏ hơn 7 là dung dịch:",["axit","bazơ","trung tính","muối ăn tinh khiết"],0,"pH < 7: axit; pH = 7: trung tính; pH > 7: bazơ."],
+  [2,1,"Công thức hóa học của axit sunfuric là gì?",null,["H2SO4","h2so4"],"Axit sunfuric: H₂SO₄."],
+  [2,1,"Nguyên tố Na thuộc nhóm kim loại nào?",["kim loại kiềm","kim loại kiềm thổ","halogen","khí hiếm"],0,"Na ở nhóm IA: kim loại kiềm."],
+  [2,1,"Nguyên tử của các nguyên tố nhóm IA có mấy electron ở lớp ngoài cùng?",["1","2","7","8"],0,"Nhóm IA có 1 electron lớp ngoài cùng."],
+  [2,1,"Khí nhẹ nhất trong các chất khí là:",["H₂","He","N₂","CH₄"],0,"Hiđro có khối lượng mol 2 g/mol, nhẹ nhất."],
+  [2,1,"Phản ứng giữa axit và bazơ tạo muối và nước gọi là phản ứng:",["trung hòa","phân hủy","thế","oxi hóa"],0,"Ví dụ HCl + NaOH → NaCl + H₂O."],
+  [2,1,"Nguyên tử khối của cacbon (C) là bao nhiêu?",null,["12"],"C = 12."],
+  [2,1,"Dung dịch làm quỳ tím hóa xanh là dung dịch:",["bazơ","axit","muối trung tính","nước nguyên chất"],0,"Bazơ làm quỳ tím chuyển xanh."],
+  [2,1,"Công thức hóa học của metan là:",["CH₄","C₂H₄","C₂H₂","C₆H₆"],0,"Metan là hiđrocacbon đơn giản nhất."],
+
+  /* ---- Sinh học ---- */
+  [3,1,"Cơ quan hô hấp chính của người là:",["phổi","tim","gan","dạ dày"],0,"Phổi thực hiện trao đổi khí O₂ và CO₂."],
+  [3,2,"Vật chất di truyền (DNA) của tế bào nhân thực nằm chủ yếu ở:",["nhân tế bào","màng sinh chất","không bào","ribosome"],0,"DNA tập trung trong nhân, ngoài ra có ở ti thể và lục lạp."],
+  [3,1,"Quang hợp ở cây xanh thải ra khí:",["oxygen","carbon dioxide","nitrogen","hydrogen"],0,"6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂."],
+  [3,1,"Đơn vị cấu tạo của hệ thần kinh là:",["nơron","hồng cầu","tế bào biểu bì","tế bào mỡ"],0,"Nơron dẫn truyền xung thần kinh."],
+  [3,2,"Quá trình thoát hơi nước ở lá chủ yếu diễn ra qua:",["khí khổng","rễ","thân","hoa"],0,"Khí khổng đóng mở điều chỉnh thoát hơi nước."],
+  [3,2,"Enzyme amylase trong nước bọt biến đổi:",["tinh bột","protein","lipid","vitamin"],0,"Amylase thủy phân tinh bột thành đường."],
+  [3,2,"Loại tế bào nào ở người trưởng thành không có nhân?",["hồng cầu","bạch cầu","tế bào thần kinh","tế bào cơ"],0,"Hồng cầu trưởng thành không có nhân."],
+  [3,3,"Cá ép bám vào cá lớn để di chuyển và kiếm thức ăn là mối quan hệ:",["hội sinh","cộng sinh","kí sinh","cạnh tranh"],0,"Cá ép có lợi, cá lớn không bị hại cũng không có lợi: hội sinh."],
+  [3,1,"Trong chuỗi thức ăn cỏ → châu chấu → ếch → rắn, sinh vật sản xuất là:",["cỏ","châu chấu","ếch","rắn"],0,"Cỏ quang hợp tạo chất hữu cơ."],
+  [3,1,"Vi khuẩn E. coli thuộc giới sinh vật nào?",["Khởi sinh","Nấm","Thực vật","Động vật"],0,"Vi khuẩn là sinh vật nhân sơ, thuộc giới Khởi sinh."],
+
+  /* ---- Lịch sử ---- */
+  [4,1,"Chiến thắng Điện Biên Phủ diễn ra vào năm nào?",null,["1954"],"Chiến dịch Điện Biên Phủ kết thúc ngày 7/5/1954."],
+  [4,1,"Cách mạng tháng Tám của Việt Nam thành công vào năm:",null,["1945"],"Tháng 8/1945, nhân dân giành chính quyền trong cả nước."],
+  [4,2,"Quang Trung (Nguyễn Huệ) đại phá quân Thanh vào năm nào?",null,["1789"],"Mùa xuân Kỉ Dậu 1789 đánh tan 29 vạn quân Thanh."],
+  [4,2,"Chiến thắng Rạch Gầm – Xoài Mút của Nguyễn Huệ diễn ra năm:",null,["1785"],"Năm 1785 đánh tan quân Xiêm trên sông Tiền."],
+  [4,2,"Nguyễn Ánh lên ngôi hoàng đế, lập ra triều Nguyễn vào năm:",null,["1802"],"Nguyễn Ánh lấy niên hiệu Gia Long."],
+  [4,1,"Chiến tranh thế giới thứ nhất bùng nổ vào năm nào?",null,["1914"],"Từ 1914 đến 1918."],
+  [4,1,"Cách mạng công nghiệp lần thứ nhất bắt đầu ở nước nào?",["Anh","Pháp","Mĩ","Đức"],0,"Thế kỉ XVIII, bắt đầu từ nước Anh với máy hơi nước."],
+  [4,2,"Đảng Cộng sản Việt Nam được thành lập vào ngày nào?",["3/2/1930","2/9/1945","19/5/1941","30/4/1975"],0,"Hội nghị hợp nhất các tổ chức cộng sản đầu năm 1930."],
+  [4,2,"Cô-lôm-bô tìm ra châu Mĩ vào năm nào?",null,["1492"],"Cuộc hành trình năm 1492 dưới sự bảo trợ của Tây Ban Nha."],
+  [4,2,"Phong trào Văn hóa Phục hưng bắt nguồn từ quốc gia nào ở châu Âu?",["Ý","Anh","Nga","Đức"],0,"Phục hưng khởi đầu ở các thành phố Ý, thế kỉ XIV."],
+  [4,1,"Chiến dịch Hồ Chí Minh toàn thắng vào ngày nào?",["30/4/1975","2/9/1945","7/5/1954","19/8/1945"],0,"Thống nhất đất nước năm 1975."],
+  [4,2,"Hiệp định Giơ-ne-vơ về Đông Dương được kí kết vào năm:",null,["1954"],"Hiệp định chấm dứt chiến tranh ở Đông Dương, tháng 7/1954."],
+  [4,2,"Thành Cổ Loa gắn với nhà nước nào?",["Âu Lạc (An Dương Vương)","Văn Lang","Vạn Xuân","Đại Cồ Việt"],0,"An Dương Vương xây thành Cổ Loa, kinh đô nước Âu Lạc."],
+  [4,1,"Ai đọc Tuyên ngôn độc lập khai sinh nước Việt Nam Dân chủ Cộng hòa ngày 2/9/1945?",["Hồ Chí Minh","Trường Chinh","Võ Nguyên Giáp","Phạm Văn Đồng"],0,"Tại Quảng trường Ba Đình, Hà Nội."],
+
+  /* ---- Ngữ văn ---- */
+  [5,2,"“Truyện Kiều” có bao nhiêu câu thơ lục bát (theo bản phổ biến)?",["3254","1627","2500","4000"],0,"Truyện Kiều gồm 3254 câu thơ lục bát."],
+  [5,1,"“Dế Mèn phiêu lưu kí” là tác phẩm của:",["Tô Hoài","Nam Cao","Ngô Tất Tố","Kim Lân"],0,"Tô Hoài viết năm 1941."],
+  [5,2,"“Truyện Lục Vân Tiên” là tác phẩm của:",["Nguyễn Đình Chiểu","Nguyễn Du","Nguyễn Khuyến","Tú Xương"],0,"Nguyễn Đình Chiểu viết bằng thể lục bát."],
+  [5,2,"“Phú sông Bạch Đằng” do ai sáng tác?",["Trương Hán Siêu","Nguyễn Trãi","Lê Thánh Tông","Nguyễn Du"],0,"Trương Hán Siêu sáng tác thời Trần."],
+  [5,1,"Từ “lấp lánh” thuộc loại từ nào?",["từ láy","từ ghép","từ mượn","thành ngữ"],0,"Có sự lặp lại về âm: từ láy."],
+  [5,1,"“Thân em như tấm lụa đào” sử dụng biện pháp tu từ:",["so sánh","nhân hóa","điệp ngữ","nói giảm"],0,"“như” nối hai vế so sánh."],
+  [5,2,"Văn bản thuyết minh có mục đích chủ yếu là:",["cung cấp tri thức khách quan về sự vật, hiện tượng","kể một câu chuyện","bày tỏ cảm xúc cá nhân","kêu gọi hành động"],0,"Thuyết minh giới thiệu, giải thích đặc điểm, cấu tạo, tác dụng…"],
+  [5,1,"Thành ngữ “Uống nước nhớ nguồn” khuyên chúng ta:",["biết ơn người đi trước","tiết kiệm nước","chăm chỉ học tập","đoàn kết với bạn bè"],0,"Nhắc nhở về đạo lí biết ơn."],
+  [5,2,"“Quốc âm thi tập” là tập thơ Nôm của:",["Nguyễn Trãi","Nguyễn Bỉnh Khiêm","Hồ Xuân Hương","Nguyễn Khuyến"],0,"Nguyễn Trãi là người đặt nền móng cho thơ Nôm."],
+  [5,2,"Đại từ nhân xưng trong tiếng Việt là ví dụ nào?",["tôi, chúng ta","đẹp, xấu","chạy, nhảy","nhưng, và"],0,"Dùng để xưng hô hoặc thay thế người nói, người nghe."],
+
+  /* ---- Tin học ---- */
+  [6,1,"Phần mềm nào sau đây dùng để soạn thảo văn bản?",["Microsoft Word","Windows Media Player","Paint","Zalo"],0,"Word là phần mềm soạn thảo văn bản."],
+  [6,1,"Phần mềm nào dùng để làm bảng tính?",["Excel","PowerPoint","Notepad","Chrome"],0,"Excel dùng cho bảng tính và tính toán."],
+  [6,1,"Mạng máy tính trong phạm vi một tòa nhà, một trường học thường gọi là:",["LAN","WAN","GPS","USB"],0,"LAN: mạng cục bộ."],
+  [6,1,"Ngôn ngữ nào dùng để tạo cấu trúc trang web?",["HTML","Python","SQL","C++"],0,"HTML là ngôn ngữ đánh dấu siêu văn bản."],
+  [6,2,"Số nhị phân 111 có giá trị thập phân là bao nhiêu?",null,["7"],"4 + 2 + 1 = 7."],
+  [6,2,"Mã ASCII của chữ cái “A” (in hoa) là bao nhiêu?",null,["65"],"A = 65, B = 66…"],
+  [6,2,"1 MB (megabyte) bằng bao nhiêu KB (theo cách tính nhị phân)?",null,["1024"],"1 MB = 1024 KB."],
+  [6,1,"Trong Python, kiểu dữ liệu của “Xin chào” là:",["str","int","float","bool"],0,"Chuỗi kí tự có kiểu str."],
+  [6,2,"Python: danh sách range(5) tạo ra bao nhiêu số?",null,["5"],"range(5) gồm 0, 1, 2, 3, 4."],
+  [6,1,"Kí hiệu nào bắt buộc có trong mọi địa chỉ email?",["@","#","$","%"],0,"Ví dụ ten@gmail.com."],
+
+  /* ---- Kiến thức chung ---- */
+  [7,1,"Thủ đô của Hàn Quốc là:",["Seoul","Busan","Incheon","Daegu"],0,"Seoul là thủ đô của Hàn Quốc."],
+  [7,1,"Thủ đô của Thái Lan là:",["Bangkok","Hà Nội","Manila","Jakarta"],0,"Bangkok."],
+  [7,2,"Thủ đô của Úc (Australia) là:",["Canberra","Sydney","Melbourne","Perth"],0,"Canberra, không phải Sydney."],
+  [7,2,"Thủ đô của Canada là:",["Ottawa","Toronto","Vancouver","Montreal"],0,"Ottawa."],
+  [7,1,"Thủ đô của Ai Cập là:",["Cairo","Alexandria","Giza","Luxor"],0,"Cairo."],
+  [7,1,"Quốc gia có diện tích lớn nhất thế giới là:",["Nga","Canada","Trung Quốc","Mĩ"],0,"Liên bang Nga."],
+  [7,1,"Sông Nin (Nile) chảy ở châu lục nào?",["châu Phi","châu Á","châu Âu","châu Mĩ"],0,"Sông Nin ở châu Phi."],
+  [7,1,"Ngọn núi cao nhất thế giới là:",["Everest","Fansipan","Phú Sĩ","Kilimanjaro"],0,"Everest trên dãy Himalaya."],
+  [7,1,"Ngày Quốc tế Phụ nữ là ngày:",["8 tháng 3","20 tháng 10","1 tháng 6","20 tháng 11"],0,"Ngày 8/3 hằng năm."],
+  [7,1,"Tết Trung thu của Việt Nam vào ngày nào âm lịch?",["15 tháng 8","1 tháng 1","5 tháng 5","23 tháng 12"],0,"Rằm tháng Tám."],
+  [7,1,"Đơn vị tiền tệ của Nhật Bản là:",["yên","won","nhân dân tệ","baht"],0,"Yên Nhật (JPY)."],
+  [7,2,"Khí chiếm tỉ lệ lớn nhất trong không khí là:",["nitơ","oxi","cacbonic","argon"],0,"Khoảng 78% là nitơ."],
+  [7,1,"Cơ quan lọc máu, tạo ra nước tiểu của cơ thể người là:",["thận","gan","tim","phổi"],0,"Thận lọc máu và thải nước tiểu."],
+  [7,2,"Kí hiệu hóa học của nguyên tố vàng là gì?",null,["Au","au"],"Au từ tiếng Latin aurum."],
+
+  /* ---- Tiếng Anh ---- */
+  [8,1,"I usually ___ up at 6 a.m.",["get","gets","getting","got"],0,"Chủ ngữ I, thì hiện tại đơn: get."],
+  [8,2,"This is the ___ book I have ever read.",["most interesting","more interesting","interestinger","very interesting"],0,"So sánh nhất của tính từ dài: the most + adj."],
+  [8,2,"He ___ TV when I came.",["was watching","watched","is watching","watches"],0,"Hành động đang diễn ra trong quá khứ thì bị xen ngang."],
+  [8,1,"Would you like ___ tea?",["some","any","many","a few"],0,"Lời mời/đề nghị dùng some."],
+  [8,1,"The past tense of “go” is:",null,["went"],"go – went – gone."],
+  [8,1,"My brother is ___ engineer.",["an","a","the","(không cần)"],0,"engineer bắt đầu bằng nguyên âm."],
+  [8,1,"I am afraid ___ spiders.",["of","at","in","about"],0,"be afraid of."],
+  [8,1,"She speaks English very ___.",["well","good","best","better"],0,"Bổ nghĩa cho động từ cần trạng từ: well."],
+  [8,2,"The film was so boring ___ I left early.",["that","than","as","because"],0,"so + adj + that."],
+  [8,1,"The plural of “mouse” (con chuột) is:",["mice","mouses","mices","mousies"],0,"Danh từ bất quy tắc."],
+  [8,1,"She's good ___ maths.",["at","in","on","for"],0,"good at + danh từ."],
+  [8,2,"Do you mind ___ the window?",["opening","open","to open","opened"],0,"mind + V-ing."],
+  [8,1,"A synonym of “happy” is:",["glad","sad","angry","tired"],0,"happy ≈ glad."],
+  [8,1,"Where ___ you born?",["were","was","are","did"],0,"be born ở quá khứ: were/was; chủ ngữ you → were."],
+  [8,2,"You ___ smoke here. It's forbidden.",["mustn't","needn't","don't have to","may"],0,"mustn't: cấm đoán."]
+ ];
+ const seen=new Set(Q.map(q=>String(q[2]).trim().toLowerCase()));
+ let added=0;
+ N.forEach(q=>{const k=String(q[2]).trim().toLowerCase();if(seen.has(k))return;seen.add(k);Q.push(q);added++});
+ const used=new Set(Q.filter(q=>q.id).map(q=>q.id));
+ Q.forEach(q=>{if(q.id)return;let h=5381;for(const c of q[0]+'|'+q[2])h=((h<<5)+h+c.charCodeAt(0))>>>0;let id='U'+h.toString(36);while(used.has(id))id+='x';used.add(id);q.id=id});
+ window.__packAdded2=added;
 })();
