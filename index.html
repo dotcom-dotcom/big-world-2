@@ -1836,5 +1836,66 @@ async function partyLeave(silent){
 }
 function rankOnlineScr(){_onlineScrParty()}
 const _onlineScrParty=onlineScr;onlineScr=function(){partyMenu()};
+
+/* ===== NGÂN HÀNG MỞ RỘNG v17: 45 câu mới, 9 nhóm môn ===== */
+const XV17=[
+['M',0,1,'Hàm số','Hàm số y=2x−3 có hệ số góc bằng bao nhiêu?',['−3','2','3','−2'],1,'Với y=ax+b, hệ số góc là a=2.'],
+['S',0,2,'Phương trình','Giải phương trình 3(x−2)=12.','x=6','6|x = 6','3x−6=12 nên 3x=18 và x=6.'],
+['M',0,2,'Vectơ','Nếu hai vectơ cùng phương và cùng chiều thì góc giữa chúng bằng bao nhiêu?',['0°','90°','180°','45°'],0,'Hai vectơ cùng chiều tạo góc 0°.'],
+['S',0,2,'Xác suất','Một hộp có 3 bi đỏ và 2 bi xanh. Lấy ngẫu nhiên 1 bi. Xác suất lấy được bi xanh là bao nhiêu?','2/5','0,4|0.4','Có 2 kết quả thuận lợi trên 5 viên bi.'],
+['M',0,3,'Thống kê','Dãy số 2, 4, 4, 6, 9 có mốt là số nào?',['2','4','6','9'],1,'Giá trị 4 xuất hiện nhiều nhất.'],
+['S',1,1,'Động học','Đơn vị SI của gia tốc là gì?','m/s²','m/s^2|m s-2','Gia tốc có đơn vị mét trên giây bình phương.'],
+['M',1,2,'Định luật Newton','Một vật có khối lượng 2 kg chịu hợp lực 10 N. Gia tốc của vật là bao nhiêu?',['2 m/s²','5 m/s²','10 m/s²','20 m/s²'],1,'Theo F=ma, a=10/2=5 m/s².'],
+['S',1,2,'Công cơ học','Một lực 5 N cùng hướng chuyển động làm vật đi được 3 m. Công của lực bằng bao nhiêu?','15 J','15J|15 jun','A=F·s=5·3=15 J.'],
+['T',1,1,'Năng lượng','Động năng của một vật phụ thuộc vào khối lượng và tốc độ của vật.','Đúng','Động năng Wđ=½mv².'],
+['M',1,3,'Động lượng','Đơn vị SI của động lượng là gì?',['kg·m/s','N/m','J/s','kg/m³'],0,'p=mv nên đơn vị là kg·m/s.'],
+['M',2,1,'Nguyên tử','Hạt mang điện tích âm trong nguyên tử là hạt nào?',['Proton','Neutron','Electron','Hạt nhân'],2,'Electron mang điện tích âm.'],
+['S',2,1,'Bảng tuần hoàn','Kí hiệu hóa học của nguyên tố natri là gì?','Na','','Natri có kí hiệu hóa học Na.'],
+['M',2,2,'Liên kết hóa học','Liên kết ion thường hình thành do quá trình nào?',['Dùng chung electron','Cho và nhận electron tạo ion trái dấu','Chia sẻ proton','Tách neutron'],1,'Liên kết ion hình thành do lực hút tĩnh điện giữa các ion trái dấu.'],
+['S',2,2,'Mol','Số Avogadro xấp xỉ bằng bao nhiêu?','6,02×10²³','6.02×10^23|6,02.10^23','Một mol chứa khoảng 6,02×10²³ hạt.'],
+['T',2,2,'Phản ứng hóa học','Trong phản ứng hóa học, tổng khối lượng các chất được bảo toàn trong hệ kín.','Đúng','Định luật bảo toàn khối lượng áp dụng cho hệ kín.'],
+['M',3,1,'Tế bào','Bào quan nào thường được gọi là “nhà máy năng lượng” của tế bào?',['Ribosome','Ti thể','Bộ máy Golgi','Không bào'],1,'Ti thể là nơi diễn ra phần lớn quá trình tạo ATP trong tế bào nhân thực.'],
+['S',3,1,'Di truyền','Phân tử mang thông tin di truyền chủ yếu ở sinh vật là gì?','DNA','ADN|DNA','DNA lưu trữ thông tin di truyền.'],
+['M',3,2,'Sinh thái học','Sinh vật sản xuất trong hệ sinh thái thường là nhóm nào?',['Động vật ăn thịt','Thực vật xanh','Nấm phân giải','Động vật ăn cỏ'],1,'Thực vật xanh quang hợp, tạo chất hữu cơ từ chất vô cơ.'],
+['T',3,2,'Sinh học cơ thể','Ở người, trao đổi khí giữa phế nang và máu diễn ra chủ yếu bằng khuếch tán.','Đúng','Các khí khuếch tán theo chênh lệch áp suất riêng phần.'],
+['S',3,2,'Phân bào','Quá trình nguyên phân từ một tế bào mẹ thường tạo ra bao nhiêu tế bào con?','2','Hai|2 tế bào','Một lần nguyên phân tạo hai tế bào con.'],
+['M',4,1,'Lịch sử Việt Nam','Chiến thắng Bạch Đằng năm 938 gắn với tên tuổi của ai?',['Lý Thường Kiệt','Ngô Quyền','Trần Quốc Tuấn','Đinh Bộ Lĩnh'],1,'Ngô Quyền lãnh đạo chiến thắng Bạch Đằng năm 938.'],
+['S',4,2,'Lịch sử thế giới','Cách mạng công nghiệp lần thứ nhất khởi đầu ở quốc gia nào?','Anh','Nước Anh|Vương quốc Anh','Cuộc cách mạng công nghiệp lần thứ nhất khởi đầu ở Anh.'],
+['M',4,2,'Lịch sử Việt Nam','Nhà nước Văn Lang gắn với các vua nào?',['Vua Hùng','An Dương Vương','Ngô Quyền','Đinh Tiên Hoàng'],0,'Các vua Hùng là những người đứng đầu nhà nước Văn Lang.'],
+['T',4,2,'Lịch sử thế giới','Tuyên ngôn Độc lập của Hoa Kỳ được công bố năm 1776.','Đúng','Tuyên ngôn được thông qua ngày 4/7/1776.'],
+['S',4,3,'Lịch sử Việt Nam','Ai là người lãnh đạo cuộc khởi nghĩa Lam Sơn?','Lê Lợi','Bình Định Vương Lê Lợi','Lê Lợi lãnh đạo khởi nghĩa Lam Sơn đầu thế kỉ XV.'],
+['M',5,1,'Tiếng Việt','Từ nào sau đây là từ láy?',['Nhà cửa','Long lanh','Xe đạp','Học sinh'],1,'“Long lanh” là từ láy âm đầu.'],
+['S',5,2,'Văn học Việt Nam','Tác giả truyện ngắn “Lão Hạc” là ai?','Nam Cao','','Nam Cao là tác giả truyện ngắn Lão Hạc.'],
+['M',5,2,'Biện pháp tu từ','Câu “Mặt trời xuống biển như hòn lửa” sử dụng biện pháp tu từ nào?',['Ẩn dụ','Hoán dụ','So sánh','Nói quá'],2,'Từ “như” tạo phép so sánh mặt trời với hòn lửa.'],
+['T',5,1,'Tiếng Việt','“Từ ghép” được tạo thành bằng cách ghép các tiếng có quan hệ về nghĩa.','Đúng','Từ ghép gồm các tiếng có quan hệ ngữ nghĩa.'],
+['S',5,3,'Văn học Việt Nam','Tác phẩm “Truyện Kiều” được viết bằng thể thơ nào?','Lục bát','Thể lục bát','Truyện Kiều gồm 3.254 câu thơ lục bát.'],
+['M',6,1,'Tin học cơ bản','Thiết bị nào sau đây là thiết bị nhập dữ liệu?',['Màn hình','Loa','Bàn phím','Máy in'],2,'Bàn phím dùng để nhập kí tự và lệnh vào máy tính.'],
+['S',6,1,'Python','Trong Python, hàm nào dùng để hiển thị dữ liệu ra màn hình?','print()','print','Hàm print() xuất dữ liệu ra màn hình.'],
+['M',6,2,'Mạng máy tính','Giao thức nào thường được dùng để truyền tải trang web?',['HTTP','FTP','SMTP','SSH'],0,'HTTP là giao thức truyền tải siêu văn bản; HTTPS là phiên bản có mã hóa.'],
+['T',6,2,'An toàn thông tin','Mật khẩu mạnh nên được dùng lại cho nhiều tài khoản để dễ nhớ.','Sai','Dùng mật khẩu riêng cho từng tài khoản giúp hạn chế ảnh hưởng khi một tài khoản bị lộ.'],
+['S',6,2,'Thuật toán','Trong Python, chỉ số phần tử đầu tiên của một danh sách là bao nhiêu?','0','','Python đánh chỉ số danh sách bắt đầu từ 0.'],
+['M',7,1,'Địa lí','Đại dương lớn nhất trên Trái Đất là đại dương nào?',['Đại Tây Dương','Ấn Độ Dương','Thái Bình Dương','Bắc Băng Dương'],2,'Thái Bình Dương là đại dương có diện tích lớn nhất.'],
+['S',7,1,'Kiến thức phổ thông','Một năm thường có bao nhiêu tháng?','12','Mười hai','Một năm dương lịch có 12 tháng.'],
+['M',7,2,'Thiên văn học','Hành tinh nào gần Mặt Trời nhất?',['Sao Kim','Sao Thủy','Trái Đất','Sao Hỏa'],1,'Sao Thủy là hành tinh gần Mặt Trời nhất.'],
+['T',7,2,'Địa lí','Đường kinh tuyến gốc đi qua Greenwich.','Đúng','Kinh tuyến gốc được quy ước là kinh tuyến 0° qua Greenwich.'],
+['S',7,2,'Toán tư duy','Một hình vuông có cạnh dài 6 cm. Chu vi hình vuông bằng bao nhiêu cm?','24','24 cm','Chu vi hình vuông bằng 4×6=24 cm.'],
+['M',8,1,'Vocabulary','Choose the word closest in meaning to “rapid”.',['Slow','Quick','Weak','Quiet'],1,'“Rapid” means fast or quick.'],
+['S',8,1,'Grammar','Complete the sentence: They ___ students.','are','','“They” đi với động từ to be “are”.'],
+['M',8,2,'Grammar','Choose the correct sentence.',['She don’t like tea.','She doesn’t likes tea.','She doesn’t like tea.','She not like tea.'],2,'Với chủ ngữ she, dùng doesn’t + động từ nguyên mẫu.'],
+['S',8,2,'Vocabulary','What is the opposite of “generous”?','Stingy','Mean|Ungenerous','“Stingy” có nghĩa là keo kiệt, trái nghĩa với generous.'],
+['T',8,1,'Grammar','The past tense of the verb “go” is “went”.','Đúng','“Went” là dạng quá khứ đơn bất quy tắc của “go”.']
+];
+let added17=0,skipped17=0;
+for(let i=0;i<XV17.length;i++){
+ const r=XV17[i],type=r[0],sub=r[1],d=r[2],top=r[3],qt=r[4],id='V17-'+String(i+1).padStart(3,'0');
+ if(Q.some(q=>q&&String(q[2]).trim().toLowerCase()===qt.trim().toLowerCase())){skipped17++;continue}
+ let q;
+ if(type==='S'){const al=[r[5],...(r[6]||'').split('|')].map(x=>x.trim()).filter((x,j,a)=>x&&a.indexOf(x)===j);q=[sub,d,qt,null,al,r[7]]}
+ else if(type==='T')q=[sub,d,qt,TF,r[5]==='Đúng'?0:1,r[6]];
+ else q=[sub,d,qt,r[5],r[6],r[7]];
+ q.id=id;q.top=top;q.st='v';q.src='OpenAI bổ sung v17; đáp án và giải thích được rà soát khi biên soạn, chưa có giáo viên đối chiếu độc lập';
+ Q.push(q);QM.set(id,q);added17++;
+}
+
 home();
 </script></body></html>
