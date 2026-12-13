@@ -509,7 +509,15 @@ const server = http.createServer((req, res) => {
         if (b.op === 'emit') {
           const topic = String(b.topic || '');
           if (!OK_TOPIC.test(topic)) return send(res, 400, { error: 'bad topic' });
-          const data = JSON.stringify(b.data === undefined ? null : b.data).length < 1500 ? b.data : null;
+          let data = JSON.stringify(b.data === undefined ? null : b.data).length < 1500 ? b.data : null;
+          if (topic === 'chat') {
+            const nowT = Date.now();
+            if (nowT - (pr.lastChat || 0) < 700) return send(res, 429, { error: 'Bạn nhắn quá nhanh, chờ một chút nhé.' });
+            const d0 = data && typeof data === 'object' ? data : {};
+            data = { t: String(d0.t == null ? '' : d0.t).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200), n: clean(d0.n, 24), av: clean(d0.av, 8) };
+            if (!data.t.trim()) return send(res, 400, { error: 'empty' });
+            pr.lastChat = nowT;
+          }
           [...rooms.get(room).p.keys()].forEach(id => {
             const q = peers.get(id);
             if (q) push(q, { k: 'msg', room, topic, data, from: { peer: pr.peer, by: pr.uid } });
