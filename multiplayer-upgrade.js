@@ -2502,6 +2502,9 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  /* ---- CSS: nút luôn nhìn rõ trên mọi nền và cả hai chế độ sáng/tối; gọn trên điện thoại ---- */
  const st=document.createElement('style');st.id='ui2-css';
  st.textContent=`
+ /* khung chính tính cả padding vào chiều rộng: tránh tràn ngang ~24px trên điện thoại */
+ #app.w{box-sizing:border-box}
+ html,body{overflow-x:hidden}
  /* tên game ở góc phải, số liệu người chơi bên trái (chừa chỗ nút menu) */
  .top{flex-direction:row-reverse;align-items:center;padding-left:58px;font-family:inherit}
  .top b{display:inline-flex;align-items:center;gap:8px;font-size:1rem;text-align:right}
@@ -2753,4 +2756,49 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  const used=new Set(Q.filter(q=>q.id).map(q=>q.id));
  Q.forEach(q=>{if(q.id)return;let h=5381;for(const c of q[0]+'|'+q[2])h=((h<<5)+h+c.charCodeAt(0))>>>0;let id='U'+h.toString(36);while(used.has(id))id+='x';used.add(id);q.id=id});
  window.__packAdded2=added;
+})();
+
+/* ===== Bàn phím điện thoại: câu trả lời là số thì chỉ hiện bàn phím số của game ===== */
+(function(){
+ const norm=t=>String(t).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+ let idx=null;
+ const find=txt=>{if(!idx){idx=new Map();Q.forEach(q=>{if(!q[3]&&Array.isArray(q[4]))idx.set(norm(q[2]),q)})}return idx.get(norm(txt))};
+ const coarse=()=>matchMedia('(pointer:coarse)').matches;
+ const NUM=/^[−+-]?\s*\d+([.,]\d+)?(\s*\/\s*\d+)?$/;
+ const st=document.createElement('style');
+ st.textContent=`.numpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;max-width:360px}
+ .numpad button{margin:0!important;min-height:54px!important;font-size:1.5rem;font-weight:700;border-radius:14px;background:var(--tb);color:var(--ink);border:1px solid var(--ln);touch-action:manipulation;user-select:none}
+ .numpad button:active{transform:scale(.95);background:var(--ac);color:var(--ac-ink,var(--bg))}
+ .numpad .ex{background:color-mix(in srgb,var(--tb) 70%,var(--ac))}`;
+ document.head.appendChild(st);
+ function setup(inp){
+  if(inp.dataset.kb)return;inp.dataset.kb=1;
+  inp.setAttribute('autocapitalize','none');inp.setAttribute('autocorrect','off');inp.setAttribute('spellcheck','false');inp.setAttribute('enterkeyhint','done');
+  const qEl=document.querySelector('#app .q'),q=qEl&&find(qEl.textContent);
+  if(!q)return;
+  const ans=q[4].map(a=>String(a).trim());
+  if(!ans.some(a=>NUM.test(a)))return;
+  const numeric=ans.filter(a=>NUM.test(a));
+  const neg=numeric.some(a=>/^[−-]/.test(a)),frac=numeric.some(a=>a.includes('/')),dec=numeric.find(a=>!a.includes('/')&&/[.,]/.test(a));
+  inp.setAttribute('inputmode',coarse()?'none':(dec?'decimal':'numeric'));
+  if(!coarse())return;
+  const pad0=document.getElementById(inp.id+'-pad');if(pad0)pad0.remove(); /* bỏ hàng kí hiệu toán dư thừa */
+  const keys=['1','2','3','4','5','6','7','8','9'];
+  const ex=[];if(neg)ex.push('−');if(dec)ex.push(dec.includes(',')?',':'.');if(frac)ex.push('/');
+  const pad=document.createElement('div');pad.className='numpad';pad.id=inp.id+'-numpad';
+  const add=(t,cls,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onpointerdown=e=>e.preventDefault();b.onclick=fn;pad.appendChild(b)};
+  const put=ch=>{const a=inp.selectionStart==null?inp.value.length:inp.selectionStart,z=inp.selectionEnd==null?a:inp.selectionEnd;inp.value=inp.value.slice(0,a)+ch+inp.value.slice(z);try{inp.setSelectionRange(a+ch.length,a+ch.length)}catch(e){}inp.dispatchEvent(new Event('input',{bubbles:true}))};
+  const back=()=>{const a=inp.selectionStart==null?inp.value.length:inp.selectionStart,z=inp.selectionEnd==null?a:inp.selectionEnd;if(a!==z){inp.value=inp.value.slice(0,a)+inp.value.slice(z);try{inp.setSelectionRange(a,a)}catch(e){}}else if(a>0){inp.value=inp.value.slice(0,a-1)+inp.value.slice(a);try{inp.setSelectionRange(a-1,a-1)}catch(e){}}};
+  keys.forEach(k=>add(k,'',()=>put(k)));
+  /* hàng cuối: kí hiệu cần thiết (nếu có) – 0 – xóa */
+  const left=ex[0];
+  if(left)add(left,'ex',()=>put(left==='−'?'-':left));else add('','',()=>{}),pad.lastChild.style.visibility='hidden';
+  add('0','',()=>put('0'));add('⌫','ex',back);
+  if(ex.length>1){ex.slice(1).forEach(k=>add(k,'ex',()=>put(k==='−'?'-':k)))}
+  inp.parentNode.insertBefore(pad,inp.nextSibling);
+ }
+ const app=document.getElementById('app');
+ const scan=()=>{app.querySelectorAll('input#fi,input#panswer,input#taf').forEach(setup)};
+ if(app)new MutationObserver(scan).observe(app,{childList:true,subtree:true});
+ scan();
 })();
