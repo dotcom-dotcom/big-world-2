@@ -1563,7 +1563,7 @@ const X=[
 [0,2,"Một hình chữ nhật có chiều dài 12 cm, chiều rộng 5 cm. Diện tích là:",["17 cm²","34 cm²","60 cm²","120 cm²"],2,"Diện tích = dài × rộng = 12 × 5 = 60 cm²."],
 [0,2,"Rút gọn phân số 42/56 được:",["2/3","3/4","4/5","5/6"],1,"Ước chung lớn nhất của 42 và 56 là 14; chia cả tử và mẫu cho 14."],
 [0,2,"Tổng ba góc trong một tam giác bằng:",["90°","180°","270°","360°"],1,"Tổng ba góc trong mọi tam giác Euclid bằng 180°."],
-[0,3,"Nếu f(x) = 2x² − 3 thì f(−2) bằng:",["−11","5","8","11"],3,"f(−2) = 2 × 4 − 3 = 5. Chọn đáp án 5."],
+[0,3,"Nếu f(x) = 2x² − 3 thì f(−2) bằng:",["−11","5","8","11"],1,"f(−2) = 2 × 4 − 3 = 5."],
 [0,1,"Số nguyên tố nhỏ nhất lớn hơn 20 là:",["21","22","23","25"],2,"23 chỉ có hai ước dương là 1 và 23."],
 [0,2,"Giá trị của √169 là:",["11","12","13","14"],2,"13² = 169."],
 [0,3,"Một cấp số cộng có số hạng đầu 4, công sai 3. Số hạng thứ 6 là:",["16","19","21","22"],1,"a₆ = a₁ + 5d = 4 + 15 = 19."],
