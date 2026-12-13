@@ -1481,7 +1481,7 @@ const X=[
 
 [3,1,"Bộ phận điều khiển hoạt động của tế bào nhân thực là:",["Nhân","Màng tế bào","Thành tế bào","Không bào"],0,"Nhân chứa vật chất di truyền và điều khiển hoạt động tế bào."],
 [3,1,"Sắc tố chủ yếu giúp lá cây hấp thụ ánh sáng quang hợp là:",["Diệp lục","Hemoglobin","Melanin","Keratin"],0,"Diệp lục hấp thụ năng lượng ánh sáng."],
-[3,1,"Máu vận chuyển oxygen chủ yếu nhờ thành phần nào?",["Hồng cầu","Tiểu cầu","Huyết tương בלבד","Bạch cầu"],0,"Hemoglobin trong hồng cầu gắn và vận chuyển oxygen."],
+[3,1,"Máu vận chuyển oxygen chủ yếu nhờ thành phần nào?",["Hồng cầu","Tiểu cầu","Huyết tương","Bạch cầu"],0,"Hemoglobin trong hồng cầu gắn và vận chuyển oxygen."],
 [3,1,"Cơ quan trao đổi khí chủ yếu ở người là:",["Phổi","Tim","Thận","Dạ dày"],0,"Phế nang ở phổi là nơi trao đổi khí."],
 [3,2,"Sản phẩm trực tiếp của quang hợp gồm glucose và:",["Oxygen","Nitrogen","Methane","Ammonia"],0,"Quang hợp giải phóng oxygen từ nước."],
 [3,2,"Ở người, enzyme amylase giúp phân giải chủ yếu:",["Tinh bột","Protein","Chất béo","DNA"],0,"Amylase xúc tác thủy phân tinh bột."],
