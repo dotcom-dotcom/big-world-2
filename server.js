@@ -258,7 +258,8 @@ const accUrl = () => `${SUPABASE_URL}/rest/v1/accounts`;
 async function getAcc(id) {
   if (DB.acc[id] || !SUPABASE_KEY) return DB.acc[id];
   const r = await fetch(accUrl() + '?select=data&id=eq.' + encodeURIComponent(id), { headers: sbHeaders(), signal: AbortSignal.timeout(8000) });
-  if (r.ok) { const x = await r.json(); if (x[0]) DB.acc[id] = x[0].data; }
+  if (!r.ok) throw new Error('accounts ' + r.status); // không kiểm tra được thì không cho tạo trùng
+  const x = await r.json(); if (x[0]) DB.acc[id] = x[0].data;
   return DB.acc[id];
 }
 function putAcc(id) {
@@ -270,12 +271,13 @@ async function account(b) {
   if (b.op === 'config') return [200, { google: GOOGLE_ID }];
   let id, a;
   if (b.op === 'register' || b.op === 'login') {
-    const name = String(b.name || '').trim(), pass = String(b.pass || '');
+    const name = String(b.name || '').normalize('NFC').trim().replace(/\s+/g, ' '), pass = String(b.pass || '');
     if (!/^[\p{L}\p{N}_ ]{3,16}$/u.test(name) || pass.length < 6 || pass.length > 72) return [400, { error: 'Tên 3–16 chữ/số, mật khẩu từ 6 ký tự.' }];
     id = 'u:' + name.toLowerCase(); a = await getAcc(id);
     const h = salt => crypto.scryptSync(pass, salt, 32).toString('hex');
     if (b.op === 'register') {
       if (a) return [409, { error: 'Tên này đã có người dùng.' }];
+      if (DB.acc[id]) return [409, { error: 'Tên này đã có người dùng.' }];
       const salt = crypto.randomBytes(16).toString('hex');
       a = DB.acc[id] = { name, salt, hash: h(salt), s: [] };
     } else if (!a || a.hash !== h(a.salt)) return [401, { error: 'Sai tên hoặc mật khẩu.' }];

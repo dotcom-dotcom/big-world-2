@@ -3461,9 +3461,13 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   const enter=d=>{
     const a=get(),id='acc_'+a.id.replace(/[^\p{L}\p{N}]/gu,'_');
     let local=ldP(id);const cloud=d.profile&&Object.assign(D(),d.profile);
-    if(!local&&!cloud){ /* tài khoản mới: giữ tiến trình đang có trên máy nếu chưa thuộc ai */
-      const old=PL().map(x=>x[1]).filter(p=>!p.owner).sort((x,y)=>(y.last||0)-(x.last||0))[0];
-      local=old?Object.assign(D(),old):Object.assign(D(),{nm:a.name,g:D().g});
+    if(!local&&!cloud){ /* tài khoản mới: CHUYỂN (không sao chép) tiến trình chưa thuộc ai trên máy */
+      const old=PL().filter(x=>!x[1].owner).sort((x,y)=>(y[1].last||0)-(x[1].last||0))[0];
+      local=Object.assign(D(),old?old[1]:{nm:a.name});
+      if(old){
+        const j=JSON.stringify(Object.assign({},old[1],{owner:a.id}));LS.s('rpgP_'+old[0],j);LS.s('rpgB_'+old[0],j);
+        const x=IX();x.ids=x.ids.filter(i=>i!==old[0]);wIX(x);
+      }
     }
     S=cloud&&(!local||(cloud.last||0)>=(local.last||0))?cloud:local;
     S.owner=a.id;S.nm=S.nm||a.name;PID=id;
