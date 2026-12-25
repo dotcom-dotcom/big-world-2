@@ -3281,3 +3281,156 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   };
   new MutationObserver(sync).observe(app,{childList:true,subtree:true});sync();
 })();
+
+/* ===== Phản hồi sao chép mã, gợi ý người mới, lịch sử Elo ===== */
+;(function(){
+  /* Chạy ở pha capture để thay cho onclick cũ, vốn không báo kết quả. */
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('button[onclick*="clipboard"]');if(!b)return;
+    e.stopPropagation();e.preventDefault();
+    const m=b.getAttribute('onclick').match(/writeText\('([^']*)'\)/);if(!m)return;
+    const old=b.dataset.label||(b.dataset.label=b.textContent);
+    const done=t=>{b.textContent=t;setTimeout(()=>{b.textContent=old},2000)};
+    if(!navigator.clipboard)return done('Hãy chép mã thủ công');
+    navigator.clipboard.writeText(m[1]).then(()=>done('✅ Đã sao chép'),()=>done('Hãy chép mã thủ công'));
+  },true);
+
+  let last=null,who=null;
+  /* save() là hằng số nên không bọc được: so Elo mỗi khi màn hình được vẽ lại. */
+  const track=()=>{
+    const rp=typeof S!=='undefined'&&S&&S.rk?Number(S.rk.rp):NaN;
+    if(!Number.isFinite(rp))return;
+    if(who===PID&&rp!==last){S.rph=(S.rph||[]).concat({t:Date.now(),d:rp-last,rp}).slice(-10);save();}
+    who=PID;last=rp;
+  };
+  const app=document.getElementById('app');
+  new MutationObserver(track).observe(app,{childList:true});
+
+  const oldStats=statsScr;
+  statsScr=function(){
+    oldStats.apply(this,arguments);
+    const rows=(S.rph||[]).slice().reverse().map(x=>'<div class="row"><span>'+new Date(x.t).toLocaleDateString('vi-VN')+'</span><b>'+(x.d>0?'+':'')+Number(x.d)+' → '+Number(x.rp)+' Elo</b></div>').join('');
+    app.insertAdjacentHTML('beforeend','<div class="c"><h3>📈 Lịch sử Elo</h3>'+(rows||'<p class="mu">Đấu một trận xếp hạng để thấy điểm thay đổi ở đây.</p>')+'</div>');
+  };
+
+  const oldHome=home;
+  home=function(){
+    oldHome.apply(this,arguments);
+    const hero=app.querySelector('.game-home-hero');
+    if(hero&&!S.ok&&!S.bad&&!app.querySelector('#newbie'))
+      hero.insertAdjacentHTML('afterend','<p class="c" id="newbie">👋 Mới chơi? Bấm <b>Phiêu lưu</b> và thắng màn đầu tiên. Đấu online và cửa hàng để sau cũng được.</p>');
+  };
+})();
+
+/* ===== Cược tri thức + cơ chế Boss/Tinh anh + phòng riêng công bằng ===== */
+;(function(){
+  const app=document.getElementById('app');
+  let bet=false,note='';
+  const kind=m=>m&&m.t>0?(m.sub%2?'devour':'chain'):null;
+  const TEXT={
+    chain:'⛓️ <b>Giáp chuỗi:</b> đúng 2 câu liên tiếp để phá giáp, gây thêm 12% máu quái.',
+    devour:'🩸 <b>Nuốt tri thức:</b> mỗi câu sai, quái hồi 15% máu.'
+  };
+  const paint=()=>{
+    if(typeof B==='undefined'||!B||B.ph!=='q'||!B.m)return;
+    const q=app.querySelector('.q');if(!q||app.querySelector('#twist'))return;
+    const k=kind(B.m);
+    q.insertAdjacentHTML('beforebegin','<div id="twist">'+(k?'<p class="fb">'+TEXT[k]+(k==='chain'&&B.m.ch?' <b>(đã 1/2)</b>':'')+'</p>':'')+
+      '<button type="button" id="betbtn" class="o" aria-pressed="'+bet+'"></button></div>');
+    const b=app.querySelector('#betbtn');
+    const label=()=>{b.setAttribute('aria-pressed',bet);b.innerHTML=bet?'🎲 <b>Đang cược!</b> Đúng: thêm sát thương · Sai: ăn thêm đòn':'🎲 Cược tri thức (bấm trước khi trả lời)'};
+    b.onclick=()=>{bet=!bet;label()};label();
+  };
+  new MutationObserver(()=>{
+    paint();
+    if(note&&typeof B!=='undefined'&&B&&B.ph==='f'){const t=note;note='';app.insertAdjacentHTML('beforeend','<p class="c" role="status">'+t+'</p>')}
+  }).observe(app,{childList:true,subtree:true});
+
+  const oldAns=ans;
+  ans=function(v){
+    if(!B||B.ph!=='q'||!B.m)return oldAns.apply(this,arguments);
+    const m=B.m,q=B.cq,k=kind(m);
+    const f=v===null?0:B.k_==='c'?(v===q[4]?1:0):B.k_==='f'?fz(v,q[4]):v;
+    const msg=[];
+    /* Sát thương/phạt thêm được áp trước, để hàm gốc xử lý hạ quái, thua trận và vẽ lại như cũ. */
+    const hurtMonster=p=>{const x=Math.min(m.hp-1,Math.round(m.mh*p));if(x>0)m.hp-=x;return Math.max(0,x)};
+    if(bet){
+      if(f>=1)msg.push('🎲 Cược thắng: thêm '+hurtMonster(.15)+' sát thương');
+      else if(f<.5){const x=Math.min(B.hp-1,Math.round(m.atk*.8));if(x>0){B.hp-=x;msg.push('🎲 Cược thua: mất thêm '+x+' HP')}}
+    }
+    if(k==='chain'){
+      if(f>=1){m.ch=(m.ch||0)+1;if(m.ch>=2){m.ch=0;msg.push('⛓️ Phá giáp: thêm '+hurtMonster(.12)+' sát thương')}}else m.ch=0;
+    }
+    if(k==='devour'&&f<.5){const x=Math.min(m.mh-m.hp,Math.round(m.mh*.15));if(x>0){m.hp+=x;msg.push('🩸 Quái hồi '+x+' máu')}}
+    bet=false;note=msg.join(' · ');
+    return oldAns.apply(this,arguments);
+  };
+
+  /* Phòng riêng: bỏ điểm cộng mua bằng vàng và hoàn lại vàng đã mua. */
+  const refund=()=>{
+    if(typeof S==='undefined'||!S||!S.csk)return;
+    let g=0;Object.keys(S.csk).forEach(c=>{const l=Number(S.csk[c])||0;g+=(l>0?180:0)+(l>1?420:0)});
+    delete S.csk;if(g){S.gold+=g}save();
+  };
+  const oldPQ=partyQuestion;
+  partyQuestion=function(){refund();if(S)S.csm={};oldPQ.apply(this,arguments)};
+  window.buyPartySkill=function(){};
+  const oldShop=shop;
+  shop=function(){refund();oldShop.apply(this,arguments);app.querySelectorAll('.c').forEach(c=>{if(/Kỹ năng riêng/.test((c.querySelector('h3')||{}).textContent||''))c.remove()})};
+})();
+
+/* ===== Màn hình bắt đầu + nhạc nền (tổng hợp bằng Web Audio, không cần file) ===== */
+;(function(){
+  const KEY='dtnt-music';
+  let on=true;try{on=localStorage.getItem(KEY)!=='0'}catch(e){}
+  let ctx=null,master=null,timer=null,step=0,next=0;
+  const CH=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]];
+  const note=(f,t,dur,vol,type)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+  };
+  const fight=()=>typeof B!=='undefined'&&!!B&&(B.ph==='q'||B.ph==='f')&&!!document.querySelector('#app .q');
+  const tick=()=>{
+    while(next<ctx.currentTime+.25){
+      const hot=fight(),len=hot?.2:.34,c=CH[Math.floor(step/8)%4];
+      note(c[[0,1,2,1][step%4]]*2,next,len*1.6,.12,'triangle');
+      if(step%8===0)note(c[0]/2,next,len*7,.2,'sine');
+      if(hot&&step%2===0)note(c[0]/2,next,.12,.18,'square');
+      next+=len;step++;
+    }
+  };
+  const play=()=>{
+    if(!on||document.hidden)return;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!ctx){ctx=new AC();master=ctx.createGain();master.gain.value=.35;master.connect(ctx.destination)}
+    ctx.resume();
+    if(!timer){next=ctx.currentTime+.05;timer=setInterval(tick,100)}
+  };
+  const stop=()=>{clearInterval(timer);timer=null;if(ctx)ctx.suspend()};
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():play());
+
+  const css=document.createElement('style');
+  css.textContent=`#musicbtn{position:fixed;right:12px;top:calc(14px + env(safe-area-inset-top,0px));z-index:45;width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:20px}
+#start{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 35%,#31458a,#0b1026 75%)}
+#start .big{font-size:88px;animation:flo 2.4s ease-in-out infinite}
+#start h1{margin:0;color:#fff;font-size:clamp(32px,9vw,56px);line-height:1.2}
+#start p{margin:0;color:#cdd6ff}
+#start button{min-width:220px;min-height:56px;font-size:20px;font-weight:700;border:0;border-radius:16px;background:#ffd977;color:#1b2545}
+@keyframes flo{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){#start .big{animation:none}}`;
+  document.head.appendChild(css);
+
+  const btn=document.createElement('button');btn.id='musicbtn';btn.type='button';
+  const label=()=>{btn.textContent=on?'🔊':'🔇';btn.setAttribute('aria-label',on?'Tắt nhạc nền':'Bật nhạc nền')};
+  btn.onclick=()=>{on=!on;try{localStorage.setItem(KEY,on?'1':'0')}catch(e){}label();on?play():stop()};
+  label();document.body.appendChild(btn);
+
+  /* Trình duyệt chỉ cho phát nhạc sau một lần chạm, nên nút Bắt đầu cũng là nút mở âm thanh. */
+  const s=document.createElement('div');s.id='start';s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.setAttribute('aria-label','Màn hình bắt đầu');
+  s.innerHTML='<div class="big" aria-hidden="true">⚔️</div><h1>ĐẤU TRƯỜNG<br>TRI THỨC</h1><p>Học để mạnh hơn</p><button type="button">▶ Bắt đầu</button>';
+  const b=s.querySelector('button');
+  b.onclick=()=>{s.remove();play()};
+  document.body.appendChild(s);b.focus();
+})();
