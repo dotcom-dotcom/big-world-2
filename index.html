@@ -533,7 +533,7 @@ window.importAIStudyQuestions=function(items){
   const subject=norm(item.subject);
   let si=aliases.findIndex(group=>group.some(name=>norm(name)===subject));
   if(si<0&&i<9)si=i;
-  if(si<0||si>=SJ.length)return;
+  if(si<0||si>=9)return; // Ngân hàng có đủ 9 môn; Adventure hiện có 7 khu vực.
   const id='AI_'+String(item.id||('daily_'+i)).replace(/[^a-zA-Z0-9_-]/g,'_');
   if(QM.has(id)){available++;return}
   const q=[si,2,item.question.trim(),null,[item.answer.trim()],String(item.explanation||'Đáp án tham khảo do Gemini tạo.').trim()];
