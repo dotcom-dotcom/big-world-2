@@ -257,15 +257,30 @@ const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
 const accUrl = () => `${SUPABASE_URL}/rest/v1/accounts`;
 async function getAcc(id) {
   if (DB.acc[id] || !SUPABASE_KEY) return DB.acc[id];
-  const r = await fetch(accUrl() + '?select=data&id=eq.' + encodeURIComponent(id), { headers: sbHeaders(), signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error('accounts ' + r.status); // không kiểm tra được thì không cho tạo trùng
+  let r;
+  try { r = await fetch(accUrl() + '?select=data&id=eq.' + encodeURIComponent(id), { headers: sbHeaders(), signal: AbortSignal.timeout(10000) }); }
+  catch (e) { console.error('Không truy vấn được accounts:', e.message); throw new Error('Không kết nối được kho tài khoản. Kiểm tra mạng hoặc cấu hình Supabase rồi thử lại.'); }
+  if (!r.ok) {
+    console.error('Không đọc được accounts:', r.status, (await r.text()).slice(0, 300));
+    throw new Error('Kho tài khoản từ chối truy cập (HTTP ' + r.status + '). Cần kiểm tra bảng accounts và quyền khóa Supabase.');
+  } // không kiểm tra được thì không cho tạo trùng
   const x = await r.json(); if (x[0]) DB.acc[id] = x[0].data;
   return DB.acc[id];
 }
-function putAcc(id) {
+async function putAcc(id) {
   dirty = true;
-  if (SUPABASE_KEY) fetch(accUrl(), { method: 'POST', headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ id, data: DB.acc[id] }), signal: AbortSignal.timeout(8000) })
-    .then(r => { if (!r.ok) console.warn('Không lưu được tài khoản:', r.status); }).catch(e => console.warn('Không lưu được tài khoản:', e.message));
+  if (!SUPABASE_KEY) return;
+  let r;
+  try {
+    r = await fetch(accUrl(), { method: 'POST', headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ id, data: DB.acc[id] }), signal: AbortSignal.timeout(10000) });
+  } catch (e) {
+    console.error('Không thể kết nối kho tài khoản Supabase:', e.message);
+    throw new Error('Không kết nối được kho tài khoản. Kiểm tra mạng hoặc cấu hình Supabase rồi thử lại.');
+  }
+  if (!r.ok) {
+    console.error('Không lưu được tài khoản:', r.status, (await r.text()).slice(0, 300));
+    throw new Error('Kho tài khoản từ chối lưu (HTTP ' + r.status + '). Cần kiểm tra bảng accounts và quyền khóa Supabase.');
+  }
 }
 async function account(b) {
   if (b.op === 'config') return [200, { google: GOOGLE_ID }];
@@ -291,12 +306,12 @@ async function account(b) {
     id = String(b.id || ''); a = /^[ug]:/.test(id) ? await getAcc(id) : null;
     const t = hashTok(b.session);
     if (!a || !a.s.includes(t)) return [401, { error: 'Phiên đăng nhập đã hết.' }];
-    if (b.op === 'save' && b.profile && typeof b.profile === 'object') { a.profile = b.profile; putAcc(id); return [200, { ok: true }]; }
-    if (b.op === 'logout') { a.s = a.s.filter(x => x !== t); putAcc(id); return [200, { ok: true }]; }
+    if (b.op === 'save' && b.profile && typeof b.profile === 'object') { a.profile = b.profile; await putAcc(id); return [200, { ok: true }]; }
+    if (b.op === 'logout') { a.s = a.s.filter(x => x !== t); await putAcc(id); return [200, { ok: true }]; }
     return [200, { name: a.name, profile: a.profile || null }];
   }
   const session = crypto.randomBytes(24).toString('hex');
-  a.s = a.s.concat(hashTok(session)).slice(-5); putAcc(id);
+  a.s = a.s.concat(hashTok(session)).slice(-5); await putAcc(id);
   return [200, { id, session, name: a.name, profile: a.profile || null }];
 }
 
@@ -535,7 +550,7 @@ const server = http.createServer((req, res) => {
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
     return body(req, b => {
       if (/^(register|login|google)$/.test(b.op) && !allow('acc:' + ip, 40, 60000)) return send(res, 429, { error: 'Thử lại sau một phút.' });
-      account(b).then(([c, d]) => send(res, c, d)).catch(() => send(res, 500, { error: 'Máy chủ lỗi, thử lại.' }));
+      account(b).then(([c, d]) => send(res, c, d)).catch(e => { console.error('Lỗi tài khoản:', e.message); send(res, 503, { error: e.message || 'Máy chủ chưa xử lý được tài khoản.' }); });
     }, 300000);
   }
 
