@@ -16,10 +16,10 @@ module.exports=function createAI(db,save){
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:8192}}),
       signal:AbortSignal.timeout(60000)
     });
-    if(!r.ok) throw Error('Gemini HTTP '+r.status);
+    if(!r.ok){const detail=await r.text().catch(()=> '');throw Error('Gemini HTTP '+r.status+(detail?' · '+detail.slice(0,500):''));}
     const j=await r.json();
     const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-    return JSON.parse(t);
+    const cleaned=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''); return JSON.parse(cleaned);
   }
   async function daily(){
     const d=day();
@@ -27,12 +27,19 @@ module.exports=function createAI(db,save){
     if(inflight) return inflight;
     inflight=(async()=>{
       const old=(db.aiDaily?.questions||[]).map(q=>q.question).slice(0,45);
-      const out=await ask('Tạo bộ câu hỏi học tập tiếng Việt cho học sinh, mỗi môn một câu tự luận ngắn, có đáp án rõ ràng, thang điểm 10 và lời giải. Môn: '+JSON.stringify(SUBJECTS)+'. Tránh lặp: '+JSON.stringify(old)+'. Trả JSON {"questions":[{"subject":"...","question":"...","answer":"...","explanation":"..."}]}. Mỗi môn đúng một câu.');
-      if(!Array.isArray(out.questions)||out.questions.length!==SUBJECTS.length) throw Error('Bộ câu hỏi không hợp lệ');
+      const out=await ask('Tạo đúng 9 câu hỏi tự luận ngắn bằng tiếng Việt, mỗi môn đúng một câu. BẮT BUỘC giữ nguyên tên môn và đúng thứ tự sau: '+JSON.stringify(SUBJECTS)+'. Tránh lặp các câu cũ: '+JSON.stringify(old)+'. Mỗi câu có đề rõ ràng, đáp án chuẩn và lời giải. Chỉ trả JSON theo cấu trúc {"questions":[{"subject":"tên môn đúng nguyên văn","question":"...","answer":"...","explanation":"..."}]}.');
+      if(!Array.isArray(out.questions)||out.questions.length!==SUBJECTS.length) throw Error('Gemini không trả đủ 9 câu hỏi');
+      const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const aliases=[['toan','toanhoc'],['vatly','vatli','vatlyhoc','vatlihoc'],['hoahoc','hoa'],['sinhhoc','sinh'],['lichsu','su'],['nguvan','van'],['tinhoc','tin'],['kienthucchung','tonghop','kienthuc'],['tienganh','anh']];
+      const used=new Set();
       const questions=SUBJECTS.map((subject,i)=>{
-        const q=out.questions.find(x=>x.subject===subject);
-        if(!q||!['question','answer','explanation'].every(k=>typeof q[k]==='string'&&q[k].trim()&&q[k].length<=4000)) throw Error('Câu hỏi không hợp lệ');
-        return {id:d+'-'+i,subject,question:q.question,answer:q.answer,explanation:q.explanation};
+        const accepted=new Set([norm(subject),...aliases[i].map(norm)]);
+        let q=out.questions.find((x,j)=>!used.has(j)&&accepted.has(norm(x.subject)));
+        let qi=q?out.questions.indexOf(q):-1;
+        if(!q&&!used.has(i)){q=out.questions[i];qi=i;}
+        if(!q||!['question','answer','explanation'].every(k=>typeof q[k]==='string'&&q[k].trim()&&q[k].length<=4000)) throw Error('Câu hỏi môn '+subject+' không hợp lệ');
+        used.add(qi);
+        return {id:d+'-'+i,subject,question:q.question.trim(),answer:q.answer.trim(),explanation:q.explanation.trim()};
       });
       db.aiDaily={day:d,questions};save();return db.aiDaily;
     })().finally(()=>{inflight=null;});
