@@ -1924,7 +1924,7 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  };
  window.nbDrop=function(id){S.wr=(S.wr||[]).filter(x=>x!==id);save();notebookScr()};
  window.nbPractice=function(){
-  const L=wrongList().sort(()=>Math.random()-.5).slice(0,10);if(!L.length)return;
+  const L=wrongList().map((v,i,a)=>{const j=i+Math.floor(Math.random()*(a.length-i));const x=a[j];a[j]=a[i];a[i]=x;return x}).slice(0,10);if(!L.length)return;
   T={pool:L,list:L.slice(),idx:0,right:0,wrong:0,timed:false,score:0,practice:true};nbNext();
  };
  function nbNext(){
@@ -3247,4 +3247,37 @@ const hpBar=(label,hp,st)=>{const pc=Math.max(0,Math.min(100,hp/st.hp*100));retu
  const used=new Set(Q.filter(q=>q.id).map(q=>q.id));
  Q.forEach(q=>{if(q.id)return;let h=5381;for(const c of q[0]+'|'+q[2])h=((h<<5)+h+c.charCodeAt(0))>>>0;let id='U'+h.toString(36);while(used.has(id))id+='x';used.add(id);q.id=id});
  window.__packAdded3=added;
+})();
+
+/* ===== Điện thoại: thanh điều hướng dưới + màn chính gọn ===== */
+;(function(){
+  const app=document.getElementById('app');if(!app||document.getElementById('mnav'))return;
+  const css=document.createElement('style');
+  css.textContent=`#mnav{display:none}
+@media(max-width:700px){
+#mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1b2545;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+#mnav[hidden]{display:none}
+#mnav button{flex:1;min-width:0;min-height:52px;margin:0;padding:4px 0;background:none;border:0;box-shadow:none;color:#dfe5ff;font-size:12px;line-height:1.3}
+#mnav button span{display:block;font-size:20px}
+#mnav button[aria-current=page]{background:#ffffff1f;border-radius:12px;color:#fff;font-weight:700}
+body.has-mnav{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+body.has-mnav #chat-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+.game-home-hero>p,.game-home-stats,.game-home-kicker{display:none!important}
+body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) .game-home-section~.game-home-section~.mu{display:none!important}
+}`;
+  document.head.appendChild(css);
+  const nav=document.createElement('nav');nav.id='mnav';nav.hidden=true;nav.setAttribute('aria-label','Điều hướng chính');
+  const items=[['🏠','Trang chủ',()=>home()],['🗺️','Phiêu lưu',()=>map()],['⚔️','Đấu online',()=>partyMenu()],['💎','Cửa hàng',()=>shop()],['☰','Thêm',()=>{home();document.body.classList.add('show-more');const s=app.querySelectorAll('.game-home-section')[1];if(s)s.scrollIntoView()}]];
+  let cur=0;
+  const mark=()=>[...nav.children].forEach((b,i)=>i===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  items.forEach(([icon,label,go],i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<span aria-hidden="true">'+icon+'</span>'+label;b.onclick=()=>{cur=i;document.body.classList.remove('show-more');mark();go();if(i<4)scrollTo(0,0)};nav.appendChild(b)});
+  document.body.appendChild(nav);
+  /* Chỉ hiện ở các màn menu, ẩn khi đang làm câu hỏi hoặc đang trong trận. */
+  const sync=()=>{
+    const isHome=!!app.querySelector('.game-home-actions'),back=app.querySelector('[onclick="home()"]');
+    const show=!app.querySelector('.q')&&(isHome||!!(back&&back.textContent.includes('← Menu')));
+    nav.hidden=!show;document.body.classList.toggle('has-mnav',show);
+    if(isHome&&cur!==4)cur=0;mark();
+  };
+  new MutationObserver(sync).observe(app,{childList:true,subtree:true});sync();
 })();

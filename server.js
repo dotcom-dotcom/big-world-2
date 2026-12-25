@@ -2,6 +2,7 @@
 /* Máy chủ cho "Đấu Trường Tri Thức": phục vụ trang game, ghép trận và chuyển tin giữa các người chơi (long-polling), lưu bảng xếp hạng lên Supabase.
    Không cần cài thêm gói nào: chỉ cần Node.js 18 trở lên.  Chạy:  node server.js   (mặc định cổng 3000, đổi bằng biến PORT) */
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -24,7 +25,14 @@ try {
   const raw = fs.readFileSync(DATA, 'utf8');
   DB = Object.assign({ rank: {} }, JSON.parse(raw));
   if (!DB.rank || typeof DB.rank !== 'object') DB.rank = {};
-} catch (e) {}
+} catch (e) {
+  if (e.code !== 'ENOENT') {
+    console.error('Tệp dữ liệu bị lỗi, giữ lại bản .corrupt:', e.message);
+    try { fs.renameSync(DATA, DATA + '.corrupt'); } catch (_) {}
+  }
+}
+for (const k of ['auth', 'pending', 'tickets']) if (!DB[k] || typeof DB[k] !== 'object') DB[k] = {};
+const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 
 let dirty = false;
 let supabaseState = {
@@ -39,7 +47,8 @@ function flushDB() {
   if (!dirty) return;
   try {
     fs.mkdirSync(path.dirname(DATA), { recursive: true });
-    fs.writeFileSync(DATA, JSON.stringify(DB));
+    fs.writeFileSync(DATA + '.tmp', JSON.stringify(DB));
+    fs.renameSync(DATA + '.tmp', DATA);
     dirty = false;
   } catch (e) {
     console.error('Không thể lưu bảng xếp hạng local:', e.message);
@@ -84,7 +93,7 @@ async function loadRankFromSupabase() {
       let count = 0;
       for (const r of rows) {
         if (r && r.uid && r.data && typeof r.data === 'object') {
-          DB.rank[r.uid] = r.data;
+          if (!DB.pending[r.uid]) DB.rank[r.uid] = r.data; // bản chưa đồng bộ mới hơn
           count++;
         }
       }
@@ -102,7 +111,7 @@ async function loadRankFromSupabase() {
 }
 
 async function syncPlayerToSupabase(uid, playerData) {
-  if (!SUPABASE_KEY) return;
+  if (!SUPABASE_KEY) return false;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rank_players?on_conflict=uid`, {
       method: 'POST',
@@ -122,19 +131,22 @@ async function syncPlayerToSupabase(uid, playerData) {
       supabaseState.connected = false;
       supabaseState.lastError = `Lưu dữ liệu thất bại (HTTP ${res.status}).`;
       console.error('Lỗi lưu rank lên Supabase:', res.status, errText);
-      return;
+      return false;
     }
     supabaseState.connected = true;
     supabaseState.lastError = null;
+    if (DB.rank[uid] === playerData) { delete DB.pending[uid]; dirty = true; }
+    return true;
   } catch (e) {
     supabaseState.connected = false;
     supabaseState.lastError = e.name === 'TimeoutError' ? 'Hết thời gian chờ khi lưu.' : 'Lỗi mạng khi lưu dữ liệu.';
     console.error('Lỗi mạng khi lưu rank lên Supabase:', e.message);
+    return false;
   }
 }
 
 const now = () => Date.now();
-const toks = new Map();            // uid -> token (gắn ở lần đầu thấy)
+const hits = new Map();            // khóa (uid/IP) -> mốc thời gian các yêu cầu gần đây
 const peers = new Map();           // peerId -> {peer, uid, q, seq, waiters, last, rooms, hits}
 const rooms = new Map();           // name -> {p: Map(peerId -> presence)}
 
@@ -186,7 +198,12 @@ function peerList(room) {
   if (!r) return [];
   return [...r.p.entries()]
     .filter(([id]) => peers.has(id))
-    .map(([id, pr]) => ({ peer: id, by: peers.get(id).uid, presence: pr }));
+    .map(([id, pr]) => {
+      const uid = peers.get(id).uid;
+      const presence = Object.assign({}, pr);
+      if (room.startsWith('p-')) presence.partyHost = uid === r.host ? 1 : 0; // server quyết định chủ phòng
+      return { peer: id, by: uid, presence };
+    });
 }
 
 function broadcastPeers(room) {
@@ -207,6 +224,46 @@ function leave(p, room) {
   if (!r.p.size) rooms.delete(room);
   else broadcastPeers(room);
 }
+
+setInterval(() => {
+  if (!SUPABASE_KEY) return;
+  Object.keys(DB.pending).slice(0, 20).forEach(uid => {
+    if (DB.rank[uid]) syncPlayerToSupabase(uid, DB.rank[uid]);
+    else delete DB.pending[uid];
+  });
+}, 15000);
+
+/* Cần bảng rank_auth (xem supabase-auth.sql); thiếu bảng thì chỉ lưu local. */
+function saveAuth(uid) {
+  if (!SUPABASE_KEY) return;
+  fetch(`${SUPABASE_URL}/rest/v1/rank_auth`, {
+    method: 'POST',
+    headers: sbHeaders({ Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify({ uid, hash: DB.auth[uid] }),
+    signal: AbortSignal.timeout(10000)
+  }).then(r => { if (!r.ok) console.warn('Không lưu được token:', r.status); }).catch(e => console.warn('Không lưu được token:', e.message));
+}
+async function loadAuth() {
+  if (!SUPABASE_KEY) return;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rank_auth?select=uid,hash`, { headers: sbHeaders(), signal: AbortSignal.timeout(10000) });
+    if (r.ok) for (const x of await r.json()) DB.auth[x.uid] = x.hash;
+    else console.warn('Không tải được rank_auth:', r.status);
+  } catch (e) { console.warn('Không tải được rank_auth:', e.message); }
+}
+
+function allow(key, max, ms) {
+  const t = now();
+  const a = (hits.get(key) || []).filter(x => t - x < ms);
+  const ok = a.length < max;
+  if (ok) a.push(t);
+  hits.set(key, a);
+  return ok;
+}
+setInterval(() => {
+  const t = now();
+  hits.forEach((a, k) => { if (!a.some(x => t - x < 60000)) hits.delete(k); });
+}, 60000);
 
 function dropPeer(p) {
   [...p.rooms].forEach(rm => leave(p, rm));
@@ -230,39 +287,36 @@ setInterval(() => {
 function auth(b) {
   const p = peers.get(String(b.peer || ''));
   if (!p) return { err: 'unknown peer' };
-  if (toks.get(p.uid) !== b.tok) return { err: 'bad token' };
+  if (DB.auth[p.uid] !== hashTok(b.tok)) return { err: 'bad token' };
   p.last = now();
-  const t = now();
-  p.hits = (p.hits || []).filter(x => t - x < 10000);
-  if (p.hits.length > 150) return { err: 'rate limit' };
-  p.hits.push(t);
+  if (!allow('u:' + p.uid, 150, 10000)) return { err: 'rate limit' };
   return { p };
 }
 
+/* Chỉ tính trận khi uid đã ở phòng ghép trận (m-) cùng một người khác; mỗi lần vào phòng được tính 1 trận. */
 function setRank(uid, d) {
   const old = DB.rank[uid];
   const t = now();
-  let rp = int(d.rp, 0, 4000);
-  if (old) {
-    if (t - (old.t || 0) < 8000) return 'quá nhanh';
-    rp = Math.max(old.rp - 45, Math.min(old.rp + 45, rp));
-  } else {
-    rp = Math.max(900, Math.min(1400, rp));
+  const rec = old ? Object.assign({}, old) : { rp: Math.max(900, Math.min(1400, int(d.rp, 0, 4000))), w: 0, l: 0, d: 0, t: 0 };
+  rec.nick = clean(d.nick, 16) || 'Người chơi';
+  rec.av = clean(d.av, 4) || '🧙';
+  rec.tw = int(d.tw, 0, 999);
+  rec.lv = int(d.lv, 1, 999);
+  if (DB.tickets[uid]) {
+    const rp = old ? int(d.rp, Math.max(0, old.rp - 45), Math.min(4000, old.rp + 45)) : rec.rp;
+    const up = k => int(d[k], 0, 100000) > rec[k];
+    const k = up('w') && rp >= rec.rp ? 'w' : up('l') && rp <= rec.rp ? 'l' : up('d') ? 'd' : null;
+    if (k) {
+      if (t - (rec.t || 0) < 8000) return 'quá nhanh';
+      rec[k]++;
+      rec.rp = rp;
+      rec.t = t;
+      delete DB.tickets[uid];
+    }
   }
-  const record = {
-    nick: clean(d.nick, 16) || 'Người chơi',
-    av: clean(d.av, 4) || '🧙',
-    rp,
-    w: int(d.w, 0, 100000),
-    l: int(d.l, 0, 100000),
-    d: int(d.d, 0, 100000),
-    tw: int(d.tw, 0, 999),
-    lv: int(d.lv, 1, 999),
-    t
-  };
-  DB.rank[uid] = record;
+  DB.rank[uid] = rec;
+  DB.pending[uid] = 1;
   dirty = true;
-  syncPlayerToSupabase(uid, record);
   return null;
 }
 
@@ -320,13 +374,13 @@ const MANIFEST = JSON.stringify({
     { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
   ]
 });
-const SW_JS = `const V='dtnt-v1';
+const SW_JS = `const V='dtnt-v2';
 self.addEventListener('install',e=>{self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('dtnt-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.origin!==location.origin||u.pathname.startsWith('/api/'))return;
-  e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(r,c)).catch(()=>{})}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('/'))));
+  e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(r,c)).catch(()=>{})}return res}).catch(()=>caches.match(r).then(m=>m||(r.mode==='navigate'?caches.match('/'):Response.error()))));
 });`;
 const HEAD_TAGS = '<meta name="theme-color" content="#1f7a6a"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tri Thức">';
 function sendAsset(res, buf, type, cache) {
@@ -356,6 +410,11 @@ const server = http.createServer((req, res) => {
     return send(res, 200, { ok: true, game: 'rpg-rank', peers: peers.size });
   }
 
+  if (req.method === 'GET' && p === '/api/ready') {
+    const ok = !supabaseState.configured || supabaseState.connected;
+    return send(res, ok ? 200 : 503, { ok, pending: Object.keys(DB.pending).length });
+  }
+
   // Chỉ trả trạng thái tổng quát; tuyệt đối không gửi URL/khóa bí mật về trình duyệt.
   if (req.method === 'GET' && p === '/api/status') {
     return send(res, 200, {
@@ -376,7 +435,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && p === '/api/poll') {
     const b = { peer: u.searchParams.get('peer'), tok: u.searchParams.get('tok') };
     const a = auth(b);
-    if (a.err) return send(res, 200, { error: a.err });
+    if (a.err) return send(res, a.err === 'rate limit' ? 429 : 401, { error: a.err });
     const pr = a.p;
     const since = +u.searchParams.get('since') || 0;
     const ev = pr.q.filter(e => e.n > since);
@@ -423,8 +482,11 @@ const server = http.createServer((req, res) => {
         const tok = String(b.tok || '');
         const tab = String(b.tab || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'x';
         if (!OK_UID.test(uid) || !OK_TOK.test(tok)) return send(res, 400, { error: 'bad id' });
-        if (toks.has(uid) && toks.get(uid) !== tok) return send(res, 403, { error: 'bad token' });
-        toks.set(uid, tok);
+        const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
+        if (!allow('ip:' + ip, 120, 60000)) return send(res, 429, { error: 'rate limit' });
+        if (peers.size >= 2000) return send(res, 503, { error: 'Máy chủ đang đầy.' });
+        if (DB.auth[uid] && DB.auth[uid] !== hashTok(tok)) return send(res, 403, { error: 'bad token' });
+        if (!DB.auth[uid]) { DB.auth[uid] = hashTok(tok); dirty = true; saveAuth(uid); }
         const peer = uid + '.' + tab;
         if (peers.has(peer)) dropPeer(peers.get(peer));
         peers.set(peer, {
@@ -434,8 +496,7 @@ const server = http.createServer((req, res) => {
           seq: 0,
           waiters: [],
           last: now(),
-          rooms: new Set(),
-          hits: []
+          rooms: new Set()
         });
         return send(res, 200, { peer });
       }
@@ -464,6 +525,14 @@ const server = http.createServer((req, res) => {
           if (pr.rooms.size >= 12 && !pr.rooms.has(room)) return send(res, 400, { error: 'Bạn đang ở quá nhiều phòng. Hãy rời bớt phòng cũ rồi thử lại.' });
           if (r.p.size >= roomLimit && !r.p.has(pr.peer)) return send(res, 400, { error: 'Phòng đã đủ ' + roomLimit + ' người.' });
           if (!r.p.has(pr.peer)) r.p.set(pr.peer, {});
+          if (!r.host) r.host = pr.uid;
+          if (room.startsWith('m-')) {
+            const uids = new Set([...r.p.keys()].map(id => peers.get(id).uid));
+            r.ticketed = r.ticketed || new Set();
+            if (uids.size > 1) uids.forEach(x => {
+              if (!r.ticketed.has(x)) { r.ticketed.add(x); DB.tickets[x] = 1; dirty = true; }
+            });
+          }
           pr.rooms.add(room);
           broadcastPeers(room);
           return send(res, 200, { ok: true, peers: peerList(room) });
@@ -496,8 +565,7 @@ const server = http.createServer((req, res) => {
         }
         if (b.op === 'kick') {
           const r = rooms.get(room);
-          const host = r && r.p.get(pr.peer) || {};
-          if (!r || host.partyHost !== 1) return send(res, 403, { error: 'only host can kick' });
+          if (!r || !room.startsWith('p-') || r.host !== pr.uid) return send(res, 403, { error: 'only host can kick' });
           const target = String(b.target || '');
           if (!target || target === pr.peer || !r.p.has(target)) return send(res, 400, { error: 'invalid target' });
           const victim = peers.get(target);
@@ -510,6 +578,25 @@ const server = http.createServer((req, res) => {
           const topic = String(b.topic || '');
           if (!OK_TOPIC.test(topic)) return send(res, 400, { error: 'bad topic' });
           let data = JSON.stringify(b.data === undefined ? null : b.data).length < 1500 ? b.data : null;
+          if (topic === 'party' && data && data.type === 'start' && rooms.get(room).host !== pr.uid) {
+            return send(res, 403, { error: 'Chỉ chủ phòng được bắt đầu.' });
+          }
+          if (topic === 'party' && data && typeof data === 'object') {
+            const r = rooms.get(room);
+            if (data.type === 'start') r.claims = {};
+            if (data.type === 'claim') {
+              data.attacker = pr.peer; // không cho giành lượt hộ người khác
+              r.claims = r.claims || {};
+              const k = int(data.turn, 0, 999);
+              if (!r.claims[k]) r.claims[k] = { peer: pr.peer, used: false };
+            }
+            if (data.type === 'hit') {
+              const c = r.claims && r.claims[int(data.turn, 0, 999)];
+              if (!c || c.peer !== pr.peer || c.used || data.target === pr.peer || !r.p.has(data.target)) return send(res, 403, { error: 'đòn đánh không hợp lệ' });
+              c.used = true;
+              data.damage = 20;
+            }
+          }
           if (topic === 'chat') {
             const nowT = Date.now();
             if (nowT - (pr.lastChat || 0) < 700) return send(res, 429, { error: 'Bạn nhắn quá nhanh, chờ một chút nhé.' });
@@ -531,7 +618,8 @@ const server = http.createServer((req, res) => {
         const m = /^rank\/([a-z0-9]+)$/i.exec(String(b.path || ''));
         if (!m || m[1] !== pr.uid) return send(res, 403, { error: 'chỉ được ghi hàng của chính bạn' });
         const e = setRank(pr.uid, b.data || {});
-        return send(res, e ? 429 : 200, e ? { error: e } : { ok: true });
+        if (e) return send(res, 429, { error: e });
+        return syncPlayerToSupabase(pr.uid, DB.rank[pr.uid]).then(synced => send(res, 200, { ok: true, synced }));
       }
 
       return send(res, 404, { error: 'not found' });
@@ -542,7 +630,7 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
-loadRankFromSupabase().finally(() => {
+Promise.all([loadRankFromSupabase(), loadAuth()]).finally(() => {
   server.listen(PORT, () => console.log('Đấu Trường Tri Thức đang chạy tại http://localhost:' + PORT));
 });
 
