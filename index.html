@@ -526,6 +526,7 @@ const QM=new Map(Q.map(q=>[q.id,q]));
 window.importAIStudyQuestions=function(items){
  if(!Array.isArray(items)||!Array.isArray(Q)||!(QM instanceof Map))return {added:0,available:0};
  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const BANK_SUBJECTS=['Toán','Vật lý','Hóa học','Sinh học','Lịch sử','Ngữ văn','Tin học','Kiến thức chung','Tiếng Anh'];
  const aliases=[['toan','toanhoc'],['vatly','vatli','vatlyhoc','vatlihoc'],['hoahoc','hoa'],['sinhhoc','sinh'],['lichsu','su'],['nguvan','van'],['tinhoc','tin'],['kienthucchung','tonghop','kienthuc'],['tienganh','anh']];
  let added=0,available=0;
  items.forEach((item,i)=>{
@@ -1830,7 +1831,7 @@ function partyQuestion(){
  let answerHtml='';
  if(kind==='c')answerHtml=q[3].map(function(v,i){return '<button class=o onclick="partyAnswer('+i+')">'+pEsc(v)+'</button>'}).join('');
  else answerHtml='<input id=panswer autocomplete=off placeholder="Nhập đáp án" onkeydown="if(event.key===\'Enter\')partyAnswerInputGo()"><button class=b onclick="partyAnswerInputGo()">Trả lời</button>';
- app.innerHTML=H()+'<div class=c><div class=row><b>'+(PARTY.mode==='coop'?'🛡️ Hợp tác':'⚔️ Đối kháng')+'</b><span>Câu '+(PARTY.i+1)+'/10 · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu id=pprogress></p><small>'+pEsc(SJ[q[0]][0])+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
+ app.innerHTML=H()+'<div class=c><div class=row><b>'+(PARTY.mode==='coop'?'🛡️ Hợp tác':'⚔️ Đối kháng')+'</b><span>Câu '+(PARTY.i+1)+'/10 · <span id=ptimer>'+limit+'</span>s</span></div><p class=mu id=pprogress></p><small>'+pEsc(BANK_SUBJECTS[q[0]]||(SJ[q[0]]&&SJ[q[0]][0])||'Kiến thức')+' · '+['Dễ','Vừa','Khó'][q[1]-1]+'</small><div class=q>'+pEsc(q[2])+'</div>'+answerHtml+'<p><button onclick="partyLeave()">Rời phòng</button></p></div>';
  const inp=document.querySelector('#panswer');if(inp)inp.focus();clearInterval(PARTY.timer);
  PARTY.timer=setInterval(function(){if(!PARTY||PARTY.state!=='play')return;const left=limit-(Date.now()-PARTY.qStart)/1000,e=document.querySelector('#ptimer');if(e)e.textContent=Math.max(0,Math.ceil(left));if(left<=0)partyAnswer(null)},200);
  partyProgress()
