@@ -1221,6 +1221,51 @@ const queueAvatarStyle=document.createElement('style');queueAvatarStyle.textCont
  observer.observe(document.body,{childList:true,subtree:true});
 })();
 
+
+/* ===== HOME QUICK NAV: gom 5 thanh chức năng thành một thanh ngang ===== */
+(function(){
+ if(window.__homeQuickNavInstalled)return;window.__homeQuickNavInstalled=true;
+ const app=document.getElementById('app');
+ const style=document.createElement('style');
+ style.id='home-quick-nav-style';
+ style.textContent=`
+  .home-quick-nav{display:flex;align-items:stretch;gap:9px;width:100%;max-width:100%;margin:8px 0 16px;padding:3px 1px 9px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  .home-quick-nav>*{flex:0 0 auto!important;width:auto!important;min-width:138px;max-width:190px;min-height:48px!important;height:auto!important;margin:0!important;padding:9px 13px!important;border-radius:12px!important;white-space:nowrap;display:flex!important;align-items:center;justify-content:flex-start;gap:8px;text-align:left;font-size:13px;line-height:1.25;box-sizing:border-box}
+  .home-quick-nav .g-ico,.home-quick-nav>button>span:first-child{font-size:18px!important;width:auto!important;height:auto!important;min-width:22px;flex:0 0 auto}
+  .home-quick-nav>button>span:not(:first-child){min-width:0}
+  .home-quick-nav b,.home-quick-nav strong{font-size:13px;white-space:nowrap}
+  .home-quick-nav small{display:none!important}
+  .home-quick-nav>button:after{display:none!important}
+  @media(min-width:900px){.home-quick-nav{overflow-x:visible;flex-wrap:wrap}.home-quick-nav>*{min-width:0;flex:1 1 145px!important;max-width:none}}
+  @media(max-width:620px){.home-quick-nav{gap:7px;margin:7px 0 12px;padding-bottom:7px}.home-quick-nav>*{min-width:132px;max-width:160px;min-height:44px!important;padding:8px 10px!important}}
+ `;
+ document.head.appendChild(style);
+ const ids=['studycard','essaycard','clubcard'];
+ const findItems=()=>[
+  ...ids.map(id=>app.querySelector('#'+id)).filter(Boolean),
+  app.querySelector('.skill-tab-shortcut'),
+  app.querySelector('button.daily-home-card:not(#studycard):not(#essaycard):not(#clubcard)')
+ ].filter(Boolean);
+ let scheduled=false;
+ const arrange=()=>{
+  scheduled=false;
+  const hero=app.querySelector('.game-home-hero');
+  if(!hero)return;
+  const items=findItems();
+  if(!items.length)return;
+  let nav=app.querySelector('#home-quick-nav');
+  if(!nav){nav=document.createElement('nav');nav.id='home-quick-nav';nav.className='home-quick-nav';nav.setAttribute('aria-label','Lối tắt');hero.insertAdjacentElement('afterend',nav)}
+  // Keep the five shortcuts in a single horizontal strip, retaining original handlers.
+  items.forEach(el=>{if(el.parentElement!==nav)nav.appendChild(el)});
+  nav.hidden=!nav.children.length;
+ };
+ const queue=()=>{if(scheduled)return;scheduled=true;setTimeout(arrange,0)};
+ new MutationObserver(queue).observe(app,{childList:true,subtree:true});
+ const oldHome=window.home;
+ if(typeof oldHome==='function')window.home=function(){oldHome.apply(this,arguments);queue();setTimeout(arrange,30)};
+ queue();
+})();
+
 /* ===== DAILY QUESTS + AVATAR UPLOAD + EXTRA GAME JUICE ===== */
 (function(){
  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
