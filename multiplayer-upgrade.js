@@ -3485,7 +3485,7 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   const app=document.getElementById('app'),AK='dtnt-acc';
   const el=(tag,attr,html)=>{const e=document.createElement(tag);Object.assign(e,attr);if(html)e.innerHTML=html;return e};
   const get=()=>{try{return JSON.parse(localStorage.getItem(AK))}catch(e){return null}};
-  const api=async b=>{const r=await fetch('/api/account',{method:'POST',body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d};
+  const api=async b=>{let r,d;try{r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(b)});d=await r.json()}catch(e){throw Object.assign(new Error('Không kết nối được máy chủ. Hãy kiểm tra Wi‑Fi/4G rồi thử lại.'),{status:0})}if(!r.ok)throw Object.assign(new Error(d.error||('Máy chủ trả về lỗi '+r.status)),{status:r.status});return d};
   document.head.appendChild(el('style',{textContent:`
 .sheet{position:fixed;inset:0;z-index:2100;background:#0b1026e6;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .sheet>div{width:min(420px,100%);max-height:100%;overflow:auto;margin:0}
@@ -3743,4 +3743,53 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
     unlock();
   };
   new MutationObserver(decorate).observe(app,{childList:true,subtree:true});decorate();
+})();
+
+
+/* ===== Mobile comfort pass: readable controls, safe-area and keyboard ===== */
+;(function(){
+  if(document.getElementById('mobile-comfort-pass'))return;
+  const style=document.createElement('style');style.id='mobile-comfort-pass';
+  style.textContent=`
+  *,*::before,*::after{box-sizing:border-box}
+  button,input,select,textarea{touch-action:manipulation}
+  @media(max-width:700px){
+    body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+    body.has-mnav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+    #mnav{min-height:58px;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));box-shadow:0 -5px 22px #080d1e30;backdrop-filter:blur(14px)}
+    #mnav button{min-height:48px;font-size:11px;white-space:nowrap}
+    #mnav button span{font-size:19px;line-height:1.2;margin-bottom:2px}
+    .w{width:100%;max-width:100%;padding:12px 12px 20px!important}
+    #app{min-width:0;width:100%;overflow-wrap:anywhere}
+    #app .c{padding:13px;margin:9px 0;border-radius:14px}
+    #app h1{font-size:clamp(24px,7vw,32px);line-height:1.18}
+    #app h2{font-size:clamp(19px,5.4vw,25px);line-height:1.25}
+    #app p,#app .mu,#app small{line-height:1.5}
+    #app button,#app .tile{min-height:44px}
+    #app input,#app select,#app textarea{font-size:16px!important;max-width:100%}
+    #app .card{width:clamp(92px,28vw,112px);min-height:138px}
+    #app .cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:center}
+    #app .cg .card{width:100%;max-width:132px;margin:0}
+    .sheet{align-items:flex-start;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+    .sheet>div{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+    #login .c{margin:auto}
+    #login button{min-height:48px}
+    #chat-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+    .game-home-section{min-width:0}
+  }
+  @media(max-width:380px){
+    #mnav button{font-size:10px}
+    #app .c{padding:11px}
+    #app .cg{gap:6px}
+  }
+  @media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+    .sheet{align-items:flex-start}
+    .sheet>div{max-height:calc(100dvh - 16px);}
+    #start{overflow-y:auto;justify-content:flex-start;padding-top:12px}
+    #start .big{font-size:52px}
+    #start h1{font-size:30px}
+  }
+  @media(prefers-reduced-motion:reduce){#mnav{backdrop-filter:none}}
+  `;
+  document.head.appendChild(style);
 })();
