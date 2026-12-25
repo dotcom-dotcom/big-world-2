@@ -4,9 +4,10 @@ const SUBJECTS=['Toán','Vật lý','Hóa học','Sinh học','Lịch sử','Ng�
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 module.exports=function createAI(db,save){
   const key=process.env.GEMINI_API_KEY;
-  const configuredModel=String(process.env.GEMINI_MODEL||'').trim().replace(/^models\\//,'');
+  const rawModel=String(process.env.GEMINI_MODEL||'').trim();
+  const configuredModel=rawModel.startsWith('models/')?rawModel.slice(7):rawModel;
   // Ép model cũ sang model mới kể cả khi Render còn giữ biến môi trường cũ.
-  const legacyModel=/^gemini-2\\.5-flash(?:-lite)?$/i.test(configuredModel);
+  const legacyModel=['gemini-2.5-flash','gemini-2.5-flash-lite'].includes(configuredModel.toLowerCase());
   const model=!configuredModel||legacyModel ? 'gemini-3.5-flash-lite' : configuredModel;
   let inflight=null, calls=0, callDay='';
   async function ask(prompt){
