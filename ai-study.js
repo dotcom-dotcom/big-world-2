@@ -4,10 +4,10 @@ const SUBJECTS=['Toán','Vật lý','Hóa học','Sinh học','Lịch sử','Ng�
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 module.exports=function createAI(db,save){
   const key=process.env.GEMINI_API_KEY;
-  const configuredModel=String(process.env.GEMINI_MODEL||'').trim();
-  // Tự động thay model Gemini 2.5 đã ngừng cấp cho dự án mới.
-  const model=!configuredModel||/^gemini-2\\.5-flash(?:-lite)?$/.test(configuredModel)
-    ? 'gemini-3.5-flash-lite' : configuredModel;
+  const configuredModel=String(process.env.GEMINI_MODEL||'').trim().replace(/^models\\//,'');
+  // Ép model cũ sang model mới kể cả khi Render còn giữ biến môi trường cũ.
+  const legacyModel=/^gemini-2\\.5-flash(?:-lite)?$/i.test(configuredModel);
+  const model=!configuredModel||legacyModel ? 'gemini-3.5-flash-lite' : configuredModel;
   let inflight=null, calls=0, callDay='';
   async function ask(prompt){
     if(!key) throw Error('Chưa cấu hình GEMINI_API_KEY');
