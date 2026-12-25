@@ -2,8 +2,8 @@
 <style>
 /* Một vùng cuộn dọc duy nhất: tránh lồng thanh cuộn ở app và panel. */
 *{box-sizing:border-box}
-html,body{width:100%;min-height:100%;height:auto;margin:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
-body{-webkit-overflow-scrolling:touch}
+html{width:100%;min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
+body{width:100%;min-height:100%;height:auto;margin:0;overflow:visible;-webkit-overflow-scrolling:touch}
 .w{min-height:100vh;overflow:visible;contain:layout style}
 #app{min-width:0;overflow:visible}
 .c{min-width:0;max-width:100%}
