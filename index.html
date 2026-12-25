@@ -1,15 +1,14 @@
 <!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Đấu Trường Tri Thức – RPG lớp 10</title>
 <style>
-/* Một vùng cuộn dọc duy nhất: tránh lồng thanh cuộn ở app và panel. */
-*{box-sizing:border-box}
-html{width:100%;min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
-body{width:100%;min-height:100%;height:auto;margin:0;overflow:visible;-webkit-overflow-scrolling:touch}
-.w{min-height:100vh;overflow:visible;contain:layout style}
-#app{min-width:0;overflow:visible}
+/* Khóa cuộn ở html, chỉ body được phép cuộn dọc.
+   Tránh scrollbar của document cộng thêm scrollbar của vùng nội dung. */
+html{width:100%;height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
+body{width:100%;height:100%;min-height:0;margin:0;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.w{width:100%;min-height:100%;height:auto;overflow:visible!important;contain:layout style}
+#app{width:100%;min-width:0;min-height:100%;overflow:visible!important}
 .c{min-width:0;max-width:100%}
-/* Các bảng chỉ cuộn ngang khi màn hình hẹp, không tạo thanh cuộn dọc thứ hai. */
-[style*="overflow:auto"]{overflow-x:auto!important;overflow-y:visible!important;max-height:none!important}
-/* Giảm hiệu ứng tốn GPU khi cuộn qua nhiều thẻ. */
+/* Nội dung dài không được tạo thêm thanh cuộn dọc bên trong. */
+[style*="overflow:auto"],[style*="overflow: auto"]{overflow-x:auto!important;overflow-y:visible!important;max-height:none!important}
 .ep{animation:none!important;box-shadow:0 0 5px var(--rc)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 :root{--bg:#eef1f7;--pn:#fff;--ink:#1b2140;--mu:#5b6385;--ac:#1f7a6a;--gd:#9a6a12;--rd:#b3392b;--ln:#cfd5e8;--tb:#e1e6f3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
