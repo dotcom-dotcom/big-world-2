@@ -3751,9 +3751,9 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   if(document.getElementById('mobile-comfort-pass'))return;
   const style=document.createElement('style');style.id='mobile-comfort-pass';
   style.textContent=`
-  *,*::before,*::after{box-sizing:border-box}
-  button,input,select,textarea{touch-action:manipulation}
   @media(max-width:700px){
+    *,*::before,*::after{box-sizing:border-box}
+    button,input,select,textarea{touch-action:manipulation}
     body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
     body.has-mnav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
     #mnav{min-height:58px;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));box-shadow:0 -5px 22px #080d1e30;backdrop-filter:blur(14px)}
