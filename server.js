@@ -497,6 +497,8 @@ function sendAsset(res, buf, type, cache) {
   res.end(buf);
 }
 
+const studyAI = require('./ai-study.js')(DB, () => { dirty = true; flushDB(); });
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
@@ -625,6 +627,18 @@ const server = http.createServer((req, res) => {
       const a = auth(b);
       if (a.err) return send(res, a.err === 'rate limit' ? 429 : 401, { error: a.err });
       const pr = a.p;
+
+      if (p === '/api/study/daily' || p === '/api/study/grade') {
+        if (!allow('study:' + pr.uid, 8, 60000)) return send(res, 429, { error: 'Thử lại sau một phút.' });
+        if (!studyAI.configured) return send(res, 503, { error: 'AI chưa được cấu hình.' });
+        if (p === '/api/study/daily') {
+          return studyAI.daily().then(d => send(res, 200, {
+            day: d.day, questions: d.questions.map(({id, subject, question}) => ({id, subject, question}))
+          })).catch(() => send(res, 503, { error: 'Chưa tạo được đề AI, thử lại sau.' }));
+        }
+        return studyAI.grade(b.id, b.answer).then(result => send(res, 200, result))
+          .catch(() => send(res, 503, { error: 'Không chấm được bài lúc này.' }));
+      }
 
       if (p === '/api/room') {
         const room = String(b.room || '');
