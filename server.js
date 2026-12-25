@@ -31,7 +31,7 @@ try {
     try { fs.renameSync(DATA, DATA + '.corrupt'); } catch (_) {}
   }
 }
-for (const k of ['auth', 'pending', 'tickets']) if (!DB[k] || typeof DB[k] !== 'object') DB[k] = {};
+for (const k of ['auth', 'pending', 'tickets', 'acc']) if (!DB[k] || typeof DB[k] !== 'object') DB[k] = {};
 const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 
 let dirty = false;
@@ -61,7 +61,7 @@ function sbHeaders(extra) {
   return Object.assign(
     {
       apikey: SUPABASE_KEY,
-      Authorization: 'Bearer ' + SUPABASE_KEY,
+      ...(SUPABASE_KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + SUPABASE_KEY } : {}), // khóa mới sb_... chỉ gửi ở apikey
       'Content-Type': 'application/json'
     },
     extra || {}
@@ -167,11 +167,11 @@ function send(res, code, obj) {
   res.end(b);
 }
 
-function body(req, cb) {
+function body(req, cb, max = 6000) {
   let s = '';
   req.on('data', c => {
     s += c;
-    if (s.length > 6000) req.destroy();
+    if (s.length > max) req.destroy();
   });
   req.on('end', () => {
     try {
@@ -250,6 +250,52 @@ async function loadAuth() {
     if (r.ok) for (const x of await r.json()) DB.auth[x.uid] = x.hash;
     else console.warn('Không tải được rank_auth:', r.status);
   } catch (e) { console.warn('Không tải được rank_auth:', e.message); }
+}
+
+/* ===== Tài khoản: mật khẩu băm scrypt, phiên đăng nhập, hồ sơ cloud ===== */
+const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
+const accUrl = () => `${SUPABASE_URL}/rest/v1/accounts`;
+async function getAcc(id) {
+  if (DB.acc[id] || !SUPABASE_KEY) return DB.acc[id];
+  const r = await fetch(accUrl() + '?select=data&id=eq.' + encodeURIComponent(id), { headers: sbHeaders(), signal: AbortSignal.timeout(8000) });
+  if (r.ok) { const x = await r.json(); if (x[0]) DB.acc[id] = x[0].data; }
+  return DB.acc[id];
+}
+function putAcc(id) {
+  dirty = true;
+  if (SUPABASE_KEY) fetch(accUrl(), { method: 'POST', headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ id, data: DB.acc[id] }), signal: AbortSignal.timeout(8000) })
+    .then(r => { if (!r.ok) console.warn('Không lưu được tài khoản:', r.status); }).catch(e => console.warn('Không lưu được tài khoản:', e.message));
+}
+async function account(b) {
+  if (b.op === 'config') return [200, { google: GOOGLE_ID }];
+  let id, a;
+  if (b.op === 'register' || b.op === 'login') {
+    const name = String(b.name || '').trim(), pass = String(b.pass || '');
+    if (!/^[\p{L}\p{N}_ ]{3,16}$/u.test(name) || pass.length < 6 || pass.length > 72) return [400, { error: 'Tên 3–16 chữ/số, mật khẩu từ 6 ký tự.' }];
+    id = 'u:' + name.toLowerCase(); a = await getAcc(id);
+    const h = salt => crypto.scryptSync(pass, salt, 32).toString('hex');
+    if (b.op === 'register') {
+      if (a) return [409, { error: 'Tên này đã có người dùng.' }];
+      const salt = crypto.randomBytes(16).toString('hex');
+      a = DB.acc[id] = { name, salt, hash: h(salt), s: [] };
+    } else if (!a || a.hash !== h(a.salt)) return [401, { error: 'Sai tên hoặc mật khẩu.' }];
+  } else if (b.op === 'google') {
+    if (!GOOGLE_ID) return [400, { error: 'Chưa bật Google.' }];
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(b.credential || ''), { signal: AbortSignal.timeout(8000) });
+    const g = await r.json();
+    if (!r.ok || g.aud !== GOOGLE_ID) return [401, { error: 'Đăng nhập Google không hợp lệ.' }];
+    id = 'g:' + g.sub; a = await getAcc(id) || (DB.acc[id] = { name: clean(g.given_name || g.name, 16) || 'Người chơi', s: [] });
+  } else {
+    id = String(b.id || ''); a = /^[ug]:/.test(id) ? await getAcc(id) : null;
+    const t = hashTok(b.session);
+    if (!a || !a.s.includes(t)) return [401, { error: 'Phiên đăng nhập đã hết.' }];
+    if (b.op === 'save' && b.profile && typeof b.profile === 'object') { a.profile = b.profile; putAcc(id); return [200, { ok: true }]; }
+    if (b.op === 'logout') { a.s = a.s.filter(x => x !== t); putAcc(id); return [200, { ok: true }]; }
+    return [200, { name: a.name, profile: a.profile || null }];
+  }
+  const session = crypto.randomBytes(24).toString('hex');
+  a.s = a.s.concat(hashTok(session)).slice(-5); putAcc(id);
+  return [200, { id, session, name: a.name, profile: a.profile || null }];
 }
 
 function allow(key, max, ms) {
@@ -413,6 +459,14 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && p === '/api/ready') {
     const ok = !supabaseState.configured || supabaseState.connected;
     return send(res, ok ? 200 : 503, { ok, pending: Object.keys(DB.pending).length });
+  }
+
+  if (req.method === 'POST' && p === '/api/account') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
+    return body(req, b => {
+      if (/^(register|login|google)$/.test(b.op) && !allow('acc:' + ip, 40, 60000)) return send(res, 429, { error: 'Thử lại sau một phút.' });
+      account(b).then(([c, d]) => send(res, c, d)).catch(() => send(res, 500, { error: 'Máy chủ lỗi, thử lại.' }));
+    }, 300000);
   }
 
   // Chỉ trả trạng thái tổng quát; tuyệt đối không gửi URL/khóa bí mật về trình duyệt.

@@ -3434,3 +3434,114 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   b.onclick=()=>{s.remove();play()};
   document.body.appendChild(s);b.focus();
 })();
+
+/* ===== Tài khoản, hướng dẫn, màn nhân vật gọn, màn bắt đầu sinh động ===== */
+;(function(){
+  const app=document.getElementById('app'),AK='dtnt-acc';
+  const el=(tag,attr,html)=>{const e=document.createElement(tag);Object.assign(e,attr);if(html)e.innerHTML=html;return e};
+  const get=()=>{try{return JSON.parse(localStorage.getItem(AK))}catch(e){return null}};
+  const api=async b=>{const r=await fetch('/api/account',{method:'POST',body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d};
+  document.head.appendChild(el('style',{textContent:`
+.sheet{position:fixed;inset:0;z-index:2100;background:#0b1026e6;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.sheet>div{width:min(420px,100%);max-height:100%;overflow:auto;margin:0}
+.sheet input{width:100%;box-sizing:border-box;margin:6px 0;min-height:44px;font-size:16px}
+.sheet button{width:100%;margin:6px 0;min-height:46px}
+#chargrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#chargrid button{width:100%;min-width:0;min-height:72px;margin:0;padding:6px;font-size:13px;line-height:1.3;background:var(--pn)!important;color:inherit!important;border:1px solid #8886!important;box-shadow:none!important}
+#treebox>summary{cursor:pointer;padding:14px;font-weight:700}
+#start .orb{position:absolute;font-size:34px;opacity:.55;animation:rise 7s linear infinite;pointer-events:none}
+@keyframes rise{from{transform:translateY(40vh) rotate(-20deg);opacity:0}30%{opacity:.6}to{transform:translateY(-55vh) rotate(25deg);opacity:0}}
+#start h1{background:linear-gradient(90deg,#fff,#ffd977,#7de3ff,#fff);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+@keyframes shine{to{background-position:300%}}
+#start button{animation:pulse 1.5s ease-in-out infinite;position:relative}@keyframes pulse{50%{box-shadow:0 0 0 14px #ffd97722}}
+@media(prefers-reduced-motion:reduce){#start .orb{display:none}#start h1,#start button{animation:none}}`}));
+
+  /* ---------- Hồ sơ gắn với tài khoản ---------- */
+  let sent='';
+  const enter=d=>{
+    const a=get(),id='acc_'+a.id.replace(/[^\p{L}\p{N}]/gu,'_');
+    let local=ldP(id);const cloud=d.profile&&Object.assign(D(),d.profile);
+    if(!local&&!cloud){ /* tài khoản mới: giữ tiến trình đang có trên máy nếu chưa thuộc ai */
+      const old=PL().map(x=>x[1]).filter(p=>!p.owner).sort((x,y)=>(y.last||0)-(x.last||0))[0];
+      local=old?Object.assign(D(),old):Object.assign(D(),{nm:a.name,g:D().g});
+    }
+    S=cloud&&(!local||(cloud.last||0)>=(local.last||0))?cloud:local;
+    S.owner=a.id;S.nm=S.nm||a.name;PID=id;
+    const ix=IX();if(!ix.ids.includes(id)){ix.ids.push(id);wIX(ix)}
+    PSAVE();home();
+    if(!S.tut)tour();
+  };
+  const push=()=>{
+    const a=get();if(!a||!S||S.owner!==a.id)return;
+    const j=JSON.stringify(S);if(j===sent)return;
+    api({op:'save',id:a.id,session:a.session,profile:S}).then(()=>{sent=j}).catch(()=>{});
+  };
+  setInterval(push,20000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
+
+  const resume=async()=>{
+    const a=get();if(!a)return loginForm();
+    try{enter(await api({op:'load',id:a.id,session:a.session}))}
+    catch(e){if(e.status===401){localStorage.removeItem(AK);loginForm()}else enter({})}
+  };
+
+  function loginForm(){
+    if(document.getElementById('login'))return;
+    const w=el('div',{id:'login',className:'sheet'},'<div class="c"><h2>👤 Tài khoản</h2><p class="mu">Tạo một lần, lần sau bấm Bắt đầu là vào chơi ngay.</p><input id="an" autocomplete="username" maxlength="16" placeholder="Tên người chơi"><input id="ap" type="password" autocomplete="current-password" placeholder="Mật khẩu (từ 6 ký tự)"><p class="fb" id="ae" role="alert" hidden></p><button type="button" data-op="register">Tạo tài khoản</button><button type="button" data-op="login" class="l">Tôi đã có tài khoản</button><div id="gbtn"></div></div>');
+    document.body.appendChild(w);
+    const err=m=>{const e=w.querySelector('#ae');e.hidden=false;e.textContent=m};
+    const done=d=>{localStorage.setItem(AK,JSON.stringify({id:d.id,session:d.session,name:d.name}));w.remove();enter(d)};
+    w.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>api({op:b.dataset.op,name:w.querySelector('#an').value,pass:w.querySelector('#ap').value}).then(done).catch(e=>err(e.message)));
+    api({op:'config'}).then(c=>{
+      if(!c.google)return;
+      const sc=el('script',{src:'https://accounts.google.com/gsi/client'});
+      sc.onload=()=>{google.accounts.id.initialize({client_id:c.google,callback:r=>api({op:'google',credential:r.credential}).then(done).catch(e=>err(e.message))});google.accounts.id.renderButton(w.querySelector('#gbtn'),{theme:'outline',size:'large',width:280})};
+      document.head.appendChild(sc);
+    }).catch(()=>{});
+  }
+  const logout=async()=>{
+    if(!confirm('Đăng xuất khỏi tài khoản này?'))return;
+    push();const a=get();if(a)await api({op:'logout',id:a.id,session:a.session}).catch(()=>{});
+    localStorage.removeItem(AK);location.reload();
+  };
+
+  /* ---------- Hướng dẫn ---------- */
+  const STEPS=[['👋','Chào mừng!','Trả lời đúng để đánh quái, kiếm vàng và lên cấp.'],['🗺️','Phiêu lưu','Đi qua từng vùng đất theo môn học rồi hạ Boss. Nên bắt đầu ở đây.'],['🎲','Cược tri thức','Chắc đáp án thì cược để gây thêm sát thương. Sai sẽ ăn thêm đòn.'],['⛓️','Boss và Tinh anh','Có con bị phá giáp khi bạn đúng liên tiếp, có con hồi máu khi bạn sai. Đọc dòng gợi ý trên câu hỏi.'],['🧙','Nhân vật','Cộng chỉ số, mở cây kỹ năng, rèn trang bị và xếp thẻ bài.'],['⚔️','Đấu online','Đấu xếp hạng hoặc tạo phòng 1v1, 2v2, tự do với bạn bè.'],['💎','Cửa hàng và nhiệm vụ','Làm thử thách hằng ngày lấy vàng, mua vật phẩm hỗ trợ.'],['☰','Thêm','Bảng xếp hạng, thống kê, sổ tay lỗi sai, tài khoản và xem lại hướng dẫn.']];
+  function tour(){
+    if(document.getElementById('tour'))return;
+    let i=0;const w=el('div',{id:'tour',className:'sheet'});document.body.appendChild(w);
+    const end=()=>{w.remove();S.tut=1;PSAVE()};
+    const draw=()=>{const s=STEPS[i];w.innerHTML='<div class="c" role="dialog" aria-modal="true" style="text-align:center"><div style="font-size:56px">'+s[0]+'</div><h2>'+s[1]+'</h2><p>'+s[2]+'</p><p class="mu">'+(i+1)+'/'+STEPS.length+'</p><button type="button">'+(i<STEPS.length-1?'Tiếp ›':'Vào chơi')+'</button><button type="button" class="l">Bỏ qua</button></div>';const [n,k]=w.querySelectorAll('button');n.onclick=()=>{if(++i<STEPS.length)draw();else end()};k.onclick=end;n.focus()};
+    draw();
+  }
+
+  /* ---------- Sắp xếp màn hình ---------- */
+  const tidy=()=>{
+    const grid=app.querySelector('.game-home-section~.game-home-section .game-home-actions');
+    const a=get();
+    if(grid&&!grid.querySelector('#accbtn')){
+      const acc=el('button',{id:'accbtn',type:'button',className:'fx-in',textContent:a?'👤 '+a.name+' · Đăng xuất':'👤 Đăng nhập'});acc.onclick=a?logout:loginForm;
+      const help=el('button',{type:'button',className:'fx-in',textContent:'❓ Hướng dẫn'});help.onclick=tour;
+      grid.append(acc,help);
+    }
+    const tree=app.querySelector('.character-skill-tree-slot');
+    if(tree&&!app.querySelector('#chargrid')){
+      const btns=[...app.querySelectorAll('button')].filter(b=>/^(lookScr|smith|clsSel|stats|eqp|cardsScr)\(\)/.test(b.getAttribute('onclick')||''));
+      if(!btns.length)return;
+      app.querySelectorAll('[onclick="skillTreeScr()"]').forEach(b=>b.remove());
+      const g=el('div',{id:'chargrid'});g.append(...btns);
+      const back=app.querySelector(':scope>[onclick="home()"]'),top=app.querySelector(':scope>.top');
+      if(top){if(back)top.after(back);(back||top).after(g)}
+      const d=el('details',{id:'treebox',className:'c'},'<summary>🌌 Cây kỹ năng (bấm để mở)</summary>');tree.before(d);d.append(tree);
+    }
+  };
+  new MutationObserver(tidy).observe(app,{childList:true,subtree:true});tidy();
+
+  /* ---------- Màn bắt đầu: một lần bấm là vào game ---------- */
+  const s=document.getElementById('start');
+  if(s){
+    ['📐','⚡','🧪','🧬','📚','🌍','💻','🐉'].forEach((t,i)=>s.appendChild(el('span',{className:'orb',textContent:t,style:'left:'+(6+i*12)+'%;animation-delay:'+(-i*1.3)+'s'})));
+    s.querySelector('p').textContent='7 môn học · Hạ Boss · Đấu cùng bạn bè';
+    const b=s.querySelector('button'),go=b.onclick;b.onclick=()=>{go();resume()};
+  }
+})();
