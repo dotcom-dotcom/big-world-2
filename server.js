@@ -549,6 +549,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && p === '/api/account') {
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
     return body(req, b => {
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Dữ liệu tài khoản không hợp lệ. Hãy tải lại trang.' });
       if (/^(register|login|google)$/.test(b.op) && !allow('acc:' + ip, 40, 60000)) return send(res, 429, { error: 'Thử lại sau một phút.' });
       account(b).then(([c, d]) => send(res, c, d)).catch(e => { console.error('Lỗi tài khoản:', e.message); send(res, 503, { error: e.message || 'Máy chủ chưa xử lý được tài khoản.' }); });
     }, 300000);
