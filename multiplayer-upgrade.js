@@ -3549,3 +3549,153 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
     const b=s.querySelector('button'),go=b.onclick;b.onclick=()=>{go();resume()};
   }
 })();
+
+/* ===== Góc học tập: săn quái trí nhớ (lặp lại ngắt quãng), thi thử, bản đồ thành thạo ===== */
+;(function(){
+  const app=document.getElementById('app'),DAY=864e5,WAIT=[0,1,3,7];
+  const MC=()=>Q.filter(q=>kd(q)==='c');
+  const key=q=>q[0]+'|'+q[2];
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const today=()=>new Date().toLocaleDateString('sv');
+  /* b: 0 mới sai, 1–3 đang thuần, 4 đã thuần phục */
+  const record=(q,ok,track)=>{
+    S.lz=S.lz||{};const k=key(q);let c=S.lz[k];
+    const t=S.tk=S.tk||{},s=t[q[0]]=t[q[0]]||[0,0];s[1]++;if(ok)s[0]++;
+    if(!c){if(ok&&!track)return;c=S.lz[k]={b:ok?1:0,due:0};if(ok){c.due=Date.now()+DAY;return}}
+    else if(ok){if(c.due>Date.now())return;c.b=Math.min(4,c.b+1)}else c.b=0;
+    c.due=Date.now()+(WAIT[c.b]||0)*DAY;
+  };
+  const studied=()=>{
+    const d=today(),x=S.std||{d:'',n:0};if(x.d===d)return;
+    const y=new Date(Date.now()-DAY).toLocaleDateString('sv');S.std={d,n:x.d===y?x.n+1:1};
+  };
+  const due=()=>{const L=S.lz||{},n=Date.now();return MC().filter(q=>{const c=L[key(q)];return c&&c.b<4&&c.due<=n})};
+  const page=h=>{app.innerHTML=H()+h;scrollTo(0,0)};
+  const BACK='<button class="l" onclick="home()">← Menu</button>';
+
+  window.studyScr=function(){
+    const t=S.tk||{},L=S.lz||{},n=due().length,tamed=Object.values(L).filter(c=>c.b>=4).length,streak=S.std&&S.std.d>=new Date(Date.now()-DAY).toLocaleDateString('sv')?S.std.n:0;
+    const subs=SJ.map((j,i)=>({j,i,n:MC().filter(q=>q[0]===i).length,s:t[i]})).filter(x=>x.n);
+    page(BACK+'<div class="c"><h2>📚 Góc học tập</h2><p>🔥 Chuỗi ngày học: <b>'+streak+'</b> · 🐾 Đã thuần phục: <b>'+tamed+'</b></p><button id="hunt">👾 Săn quái trí nhớ ('+(n?n+' con đang chờ':'gặp câu mới')+')</button><p class="mu">Câu bạn sai sẽ biến thành quái, quay lại sau 1, 3 và 7 ngày. Đúng đủ 4 lần là thuần phục.</p></div><div class="c"><h3>🗺️ Bản đồ thành thạo</h3>'+subs.map(x=>{const p=x.s?Math.round(x.s[0]/x.s[1]*100):null;return '<div style="margin:12px 0"><b>'+x.j[1]+' '+x.j[0]+'</b> <span class="mu">'+(p===null?'chưa làm':p+'% đúng'+(p<60?' · nên ôn':''))+'</span><div style="height:8px;background:#8883;border-radius:8px"><div style="height:8px;border-radius:8px;width:'+(p||0)+'%;background:'+(p<60?'#d9822b':'#2a9d74')+'"></div></div><button class="l" data-ex="'+x.i+'">📝 Thi thử 10 câu</button></div>'}).join('')+'</div>');
+    app.querySelector('#hunt').onclick=()=>{
+      let list=shuffle(due()).slice(0,10);
+      if(list.length<10){const fresh=shuffle(MC().filter(q=>!(S.lz||{})[key(q)]));
+        /* ưu tiên môn yếu nhất */
+        const rate=q=>{const s=(S.tk||{})[q[0]];return s?s[0]/s[1]:.5};
+        fresh.sort((a,b)=>rate(a)-rate(b));list=list.concat(fresh.slice(0,10-list.length))}
+      run(list,false);
+    };
+    app.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>run(shuffle(MC().filter(q=>q[0]===Number(b.dataset.ex))).slice(0,10),true));
+  };
+
+  function run(list,exam){
+    if(!list.length)return;
+    let i=0,ok=0,iv=null;const wrong=[],end=Date.now()+8*60000;
+    const explain=(q,a)=>'<div class="c"><p>'+pEsc(q[2])+'</p>'+(a!==undefined?'<p class="mu">Bạn chọn: '+pEsc(a===null?'chưa trả lời':q[3][a])+'</p>':'')+'<p>✅ Đáp án: <b>'+pEsc(q[3][q[4]])+'</b></p>'+(q[5]?'<p class="mu">💡 '+pEsc(q[5])+'</p>':'')+'</div>';
+    const finish=()=>{
+      clearInterval(iv);if(exam)list.slice(i).forEach(q=>wrong.push([q,null]));
+      studied();save();
+      page(BACK+'<div class="c"><h2>'+(exam?'📝 Điểm thi thử: '+(ok*10/list.length).toFixed(1)+'/10':'👾 Hạ '+ok+'/'+list.length+' quái')+'</h2><p>'+(wrong.length?'Xem lại những câu sai bên dưới.':'Không sai câu nào. Quá đỉnh!')+'</p><button id="again">Về góc học tập</button></div>'+wrong.map(w=>explain(w[0],w[1])).join(''));
+      app.querySelector('#again').onclick=studyScr;
+    };
+    const ask=()=>{
+      const q=list[i];
+      page('<div class="c"><p class="mu">'+(exam?'📝 Thi thử · <span id="left"></span>':'👾 Quái '+pEsc(SJ[q[0]][0]))+' · Câu '+(i+1)+'/'+list.length+'</p><div class="q">'+pEsc(q[2])+'</div>'+q[3].map((v,k)=>'<button class="o" data-k="'+k+'">'+pEsc(v)+'</button>').join('')+'<p><button class="l" id="quit">Dừng</button></p></div>');
+      app.querySelector('#quit').onclick=()=>{clearInterval(iv);save();studyScr()};
+      app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+        const a=Number(b.dataset.k),good=a===q[4],was=(S.lz||{})[key(q)],reward=!exam&&good&&was&&was.due<=Date.now()&&was.b<4;
+        record(q,good,!exam);if(good)ok++;else wrong.push([q,a]);
+        if(reward)S.gold+=5;save();
+        const next=()=>{if(++i<list.length)ask();else finish()};
+        if(exam)return next();
+        page('<div class="c"><h3>'+(good?'✔ Chính xác!'+(reward?' +5 🪙':''):'✘ Quái thoát rồi, nó sẽ quay lại')+'</h3></div>'+explain(q)+'<button id="nx">Tiếp ›</button>');
+        app.querySelector('#nx').onclick=next;
+      });
+      clock();
+    };
+    const clock=()=>{const e=app.querySelector('#left');if(e){const s=Math.max(0,Math.round((end-Date.now())/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
+    if(exam)iv=setInterval(()=>{if(!app.querySelector('#left'))return clearInterval(iv);clock();if(Date.now()>=end)finish()},500);
+    ask();
+  }
+
+  /* Câu làm trong trận cũng được đưa vào lịch ôn. */
+  const oldAns=ans;
+  ans=function(v){
+    if(B&&B.ph==='q'&&B.cq&&B.k_==='c'){record(B.cq,v===B.cq[4],false);studied()}
+    return oldAns.apply(this,arguments);
+  };
+
+  const card=()=>{
+    const hero=app.querySelector('.game-home-hero');if(!hero||app.querySelector('#studycard'))return;
+    const n=due().length,b=document.createElement('button');b.id='studycard';b.className='daily-home-card';b.style.width='100%';
+    b.textContent='📚 Học tập & ôn thi'+(n?' · '+n+' câu cần ôn hôm nay':'');b.onclick=studyScr;hero.after(b);
+  };
+  new MutationObserver(card).observe(app,{childList:true,subtree:true});card();
+})();
+
+/* ===== Câu lạc bộ, tự luận, mở khóa theo tiến độ, hướng dẫn từng tính năng ===== */
+;(function(){
+  const app=document.getElementById('app');
+  const acc=()=>{try{return JSON.parse(localStorage.getItem('dtnt-acc'))}catch(e){return null}};
+  const api=async b=>{const a=acc();if(!a)throw new Error('Đăng nhập trong mục Thêm để dùng.');const r=await fetch('/api/club',{method:'POST',body:JSON.stringify(Object.assign({id:a.id,session:a.session},b))});const d=await r.json();if(!r.ok)throw new Error(d.error);return d};
+  const BACK='<button class="l" onclick="home()">← Menu</button>';
+  const page=h=>{app.innerHTML=H()+BACK+h;scrollTo(0,0)};
+  const sheet=(title,text)=>{const w=document.createElement('div');w.className='sheet';w.innerHTML='<div class="c" role="dialog" aria-modal="true"><h2>'+title+'</h2><p>'+text+'</p><button type="button">Đã hiểu</button></div>';document.body.appendChild(w);w.querySelector('button').onclick=()=>w.remove()};
+  const $q=s=>app.querySelector(s);
+
+  window.clubScr=async function(op,extra){
+    let d;
+    try{d=await api(Object.assign({op:op||'get'},extra))}catch(e){if(op){alert(e.message);return}return page('<div class="c"><h2>🏰 Câu lạc bộ</h2><p>'+pEsc(e.message)+'</p></div>')}
+    if(!op&&d.club){const pts=Number(S.ok)||0;d=await api({op:'points',points:pts}).catch(()=>d)}
+    const c=d.club;
+    if(!c){
+      page('<div class="c"><h2>🏰 Câu lạc bộ</h2><input id="cn" maxlength="24" placeholder="Tên câu lạc bộ mới"><button id="mk">Tạo câu lạc bộ</button><hr><input id="cc" maxlength="8" placeholder="Mã mời 8 ký tự"><button id="jn">Tham gia</button></div>');
+      $q('#mk').onclick=()=>clubScr('create',{name:$q('#cn').value});$q('#jn').onclick=()=>clubScr('join',{code:$q('#cc').value});return;
+    }
+    page('<div class="c"><h2>🏰 Câu lạc bộ '+pEsc(c.name)+'</h2><p>Mã mời: <b>'+c.code+'</b></p>'+c.members.map((m,i)=>'<div class="row"><span>'+(i+1)+'. '+pEsc(m.n)+'</span><b>'+Number(m.p)+' câu đúng</b></div>').join('')+'<button class="l" id="lv">Rời câu lạc bộ</button></div><div class="c"><h3>✍️ '+(c.lead?'Bài cần chấm':'Bài đã gửi')+'</h3>'+(c.essays.slice().reverse().map(e=>'<details><summary>'+pEsc(e.who)+' · '+(e.score==null?'chưa chấm':e.score+'/10')+'</summary><p class="mu">'+pEsc(e.topic)+'</p><p style="white-space:pre-wrap">'+pEsc(e.text)+'</p>'+(e.note?'<p class="fb">'+pEsc(e.note)+'</p>':'')+(c.lead?'<input type="number" min="0" max="10" placeholder="Điểm" data-s="'+e.i+'"><textarea placeholder="Nhận xét" data-n="'+e.i+'"></textarea><button data-g="'+e.i+'">Lưu điểm</button>':'')+'</details>').join('')||'<p class="mu">Chưa có bài.</p>')+'</div>');
+    $q('#lv').onclick=()=>{if(confirm('Rời câu lạc bộ?'))clubScr('leave')};
+    app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const i=b.dataset.g,v=$q('[data-s="'+i+'"]').value;if(v==='')return alert('Nhập điểm từ 0 đến 10.');clubScr('grade',{essay:i,score:Number(v),note:$q('[data-n="'+i+'"]').value})});
+  };
+
+  const TOPICS=['Toán: Giải phương trình x² − 5x + 6 = 0, trình bày đầy đủ các bước.','Vật lí: Vì sao người ngồi trên xe bị chúi về trước khi xe phanh gấp?','Hóa học: Trình bày cách phân biệt dung dịch HCl và NaOH bằng quỳ tím.','Sinh học: So sánh tế bào nhân sơ và tế bào nhân thực.','Ngữ văn: Viết đoạn văn khoảng 200 chữ về ý nghĩa của việc tự học.','Tiếng Anh: Write 80–100 words about your favourite school subject.'];
+  window.essayScr=function(){
+    page('<div class="c"><h2>✍️ Luyện tự luận</h2><select id="tp">'+TOPICS.map(t=>'<option>'+t+'</option>').join('')+'</select><textarea id="tx" rows="10" maxlength="4000" style="width:100%;box-sizing:border-box;font-size:16px" placeholder="Viết bài của bạn ở đây"></textarea><p class="mu">Tự kiểm tra: có mở bài và kết luận, mỗi ý một đoạn, có giải thích vì sao, đã soát chính tả.</p><button id="sc">📨 Gửi câu lạc bộ chấm</button><button id="ai">🤖 AI chấm thử</button><div id="fb" role="status"></div></div>');
+    const tx=$q('#tx'),tp=$q('#tp'),out=m=>{const e=$q('#fb');if(e)e.innerHTML='<p class="fb" style="white-space:pre-wrap">'+pEsc(m)+'</p>'};
+    tx.value=S.draft||'';tx.oninput=()=>{S.draft=tx.value;save()};
+    const send=op=>{if(tx.value.trim().length<30)return out('Bài cần ít nhất 30 ký tự.');out('Đang gửi…');api({op,topic:tp.value,text:tx.value}).then(d=>out(op==='ai'?d.feedback+'\n\n(AI có thể chấm sai, hãy hỏi lại thầy cô.)':d.club?'Đã gửi cho trưởng câu lạc bộ.':'Bạn cần vào một câu lạc bộ trước.')).catch(e=>out(e.message))};
+    $q('#sc').onclick=()=>send('submit');$q('#ai').onclick=()=>send('ai');
+  };
+
+  /* ---------- Mở khóa theo số câu đã trả lời ---------- */
+  const FEATS=[['Cửa hàng',5,'Dùng vàng mua vật phẩm trước khi vào trận.'],['Câu lạc bộ',10,'Tạo hoặc nhập mã mời, thi đua số câu đúng và gửi bài tự luận cho trưởng nhóm chấm.'],['Endless',15,'Quái xuất hiện theo đợt, càng sâu càng khó. Chọn một môn để luyện.'],['Đấu online',25,'Đấu xếp hạng hoặc tạo phòng riêng rồi gửi mã cho bạn.'],['Tháp',40,'Leo từng tầng và chọn buff để đi xa hơn.']];
+  const done=()=>S?(Number(S.ok)||0)+(Number(S.bad)||0)+Object.values(S.tk||{}).reduce((n,x)=>n+x[1],0):0;
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('.game-home-actions button,#mnav button,#world-sidebar button');if(!b||!S)return;
+    const f=FEATS.find(f=>b.textContent.includes(f[0]));
+    if(f&&!(S.unl||[]).includes(f[0])&&done()<f[1]){e.stopPropagation();e.preventDefault();sheet('🔒 '+f[0],'Trả lời thêm '+(f[1]-done())+' câu để mở khóa. '+f[2])}
+  },true);
+  const unlock=()=>{
+    if(!S||!$q('.game-home-hero'))return;
+    const open=FEATS.filter(f=>done()>=f[1]).map(f=>f[0]);
+    if(!S.unl){S.unl=open;save();return} /* người chơi cũ: không báo dồn */
+    const fresh=FEATS.find(f=>open.includes(f[0])&&!S.unl.includes(f[0]));
+    if(fresh&&!document.querySelector('.sheet')){S.unl.push(fresh[0]);save();sheet('🎉 Mở khóa: '+fresh[0],fresh[2])}
+  };
+
+  /* ---------- Hướng dẫn theo màn hình ---------- */
+  const GUIDE=[[/Góc học tập/,'Săn quái để ôn câu sai theo lịch. Thi thử có 10 câu trong 8 phút. Thanh màu cho biết môn nào cần ôn.'],[/Câu lạc bộ/,'Người tạo là trưởng nhóm, được chấm bài. Gửi mã mời cho bạn cùng lớp. Bảng xếp theo số câu đúng.'],[/tự luận/,'Chọn đề, viết bài (tự lưu nháp), rồi gửi câu lạc bộ hoặc nhờ AI chấm thử.'],[/Cửa hàng/,'Vật phẩm mua bằng vàng kiếm được khi chơi.'],[/Đấu online/,'Đấu xếp hạng hoặc phòng riêng. Ai đúng trước đánh trước.'],[/Nhân vật|kỹ năng/i,'Cộng điểm thuộc tính, mở cây kỹ năng, rèn và trang bị đồ.'],[/Vùng đất|Vực sâu/,'Thắng màn trước để mở màn sau, hạ Boss để sang vùng mới.'],[/Endless/,'Chọn môn, chiến đấu qua nhiều đợt quái.'],[/Bảng xếp hạng/,'So điểm Elo với người chơi khác.'],[/Thống kê/,'Xem tỉ lệ đúng và lịch sử của bạn.']];
+  const decorate=()=>{
+    const cards=$q('.game-home-section~.game-home-section .game-home-actions');
+    const study=$q('#studycard');
+    if(study&&!$q('#essaycard')){
+      [['essaycard','✍️ Luyện tự luận',essayScr],['clubcard','🏰 Câu lạc bộ',()=>clubScr()]].forEach(([id,t,fn])=>{const b=document.createElement('button');b.id=id;b.className='daily-home-card';b.style.width='100%';b.textContent=t;b.onclick=()=>{const f=FEATS.find(f=>t.includes(f[0]));if(f&&done()<f[1]&&!(S.unl||[]).includes(f[0]))return sheet('🔒 '+f[0],'Trả lời thêm '+(f[1]-done())+' câu để mở khóa.');fn()};study.after(b)});
+    }
+    const back=$q('[onclick="home()"]'),h=$q('h2');
+    if(back&&h&&!$q('#howto')&&!$q('.q')){
+      const g=GUIDE.find(g=>g[0].test(h.textContent));
+      if(g){const b=document.createElement('button');b.id='howto';b.type='button';b.className='l';b.textContent='❓ Cách dùng';b.onclick=()=>sheet('❓ Cách dùng',g[1]);back.after(b)}
+    }
+    unlock();
+  };
+  new MutationObserver(decorate).observe(app,{childList:true,subtree:true});decorate();
+})();
