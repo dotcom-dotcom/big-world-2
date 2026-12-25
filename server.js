@@ -639,10 +639,10 @@ const server = http.createServer((req, res) => {
         if (p === '/api/study/daily') {
           return studyAI.daily().then(d => send(res, 200, {
             day: d.day, questions: d.questions.map(({id, subject, question}) => ({id, subject, question}))
-          })).catch(() => send(res, 503, { error: 'Chưa tạo được đề AI, thử lại sau.' }));
+          })).catch(e => { console.error('AI daily:', e.message); send(res, 503, { error: 'Chưa tạo được đề AI: ' + String(e.message || 'Lỗi Gemini').slice(0, 240) }); });
         }
         return studyAI.grade(b.id, b.answer).then(result => send(res, 200, result))
-          .catch(() => send(res, 503, { error: 'Không chấm được bài lúc này.' }));
+          .catch(e => { console.error('AI grade:', e.message); send(res, 503, { error: 'Không chấm được bài: ' + String(e.message || 'Lỗi Gemini').slice(0, 240) }); });
       }
 
       if (p === '/api/room') {
