@@ -504,7 +504,7 @@ const server = http.createServer((req, res) => {
   const p = u.pathname;
 
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
-    sendStatic(req, res, HTML, 'text/html; charset=utf-8', b => Buffer.from(b.toString('utf8').replace('</head>', HEAD_TAGS + '</head>').replace('<script src="/ai-study-ui.js"></script></body>', '<script src="/multiplayer-upgrade.js"></script></body>')), 'Thiếu file index.html cạnh server.js');
+    sendStatic(req, res, HTML, 'text/html; charset=utf-8', b => Buffer.from(b.toString('utf8').replace('</head>', HEAD_TAGS + '</head>').replace('</body>', '<script src="/multiplayer-upgrade.js"></script></body>')), 'Thiếu file index.html cạnh server.js');
     return;
   }
 
