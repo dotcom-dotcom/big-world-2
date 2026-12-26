@@ -352,24 +352,24 @@ async function club(b) {
       if (!c) return [404, { error: 'Không tìm thấy mã.' }];
       if (Object.keys(c.m).length >= 60) return [409, { error: 'Câu lạc bộ đã đủ người.' }];
     }
-    c.m[uid] = { n: a.name, p: 0 }; a.club = code; putAcc(uid); putAcc('c:' + code);
+    c.m[uid] = { n: a.name, p: 0 }; a.club = code; await putAcc(uid); await putAcc('c:' + code);
   }
-  if (!c || !c.m[uid]) { if (a.club) { delete a.club; putAcc(uid); } return [200, { club: null }]; }
+  if (!c || !c.m[uid]) { if (a.club) { delete a.club; await putAcc(uid); } return [200, { club: null }]; }
   const lead = c.owner === uid;
   if (b.op === 'leave') {
     delete c.m[uid]; delete a.club;
     if (lead) c.owner = Object.keys(c.m)[0] || '';
-    putAcc(uid); putAcc('c:' + code); return [200, { club: null }];
+    await putAcc(uid); await putAcc('c:' + code); return [200, { club: null }];
   }
-  if (b.op === 'points') { c.m[uid].p = int(b.points, 0, 1000000); putAcc('c:' + code); }
+  if (b.op === 'points') { c.m[uid].p = int(b.points, 0, 1000000); await putAcc('c:' + code); }
   if (b.op === 'submit') {
     if (text.trim().length < 30) return [400, { error: 'Bài quá ngắn.' }];
-    c.essays = c.essays.concat({ i: crypto.randomBytes(4).toString('hex'), by: uid, topic, text }).slice(-30); putAcc('c:' + code);
+    c.essays = c.essays.concat({ i: crypto.randomBytes(4).toString('hex'), by: uid, topic, text }).slice(-30); await putAcc('c:' + code);
   }
   if (b.op === 'grade') {
     const e = c.essays.find(x => x.i === b.essay);
     if (!lead || !e) return [403, { error: 'Chỉ trưởng câu lạc bộ được chấm.' }];
-    e.score = int(b.score, 0, 10); e.note = String(b.note || '').slice(0, 500); putAcc('c:' + code);
+    e.score = int(b.score, 0, 10); e.note = String(b.note || '').slice(0, 500); await putAcc('c:' + code);
   }
   return [200, { club: { code, name: c.name, lead,
     members: Object.values(c.m).map(x => ({ n: x.n, p: x.p })).sort((x, y) => y.p - x.p),
@@ -556,7 +556,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'POST' && p === '/api/club') {
-    return body(req, b => club(b).then(([c, d]) => send(res, c, d)).catch(e => { console.warn(e.message); send(res, 500, { error: 'Máy chủ lỗi, thử lại.' }); }), 30000);
+    return body(req, b => club(b).then(([c, d]) => send(res, c, d)).catch(e => { console.warn(e.message); send(res, 503, { error: e.message || 'Máy chủ lỗi, thử lại.' }); }), 30000);
   }
 
   // Chỉ trả trạng thái tổng quát; tuyệt đối không gửi URL/khóa bí mật về trình duyệt.

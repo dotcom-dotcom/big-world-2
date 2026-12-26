@@ -3515,6 +3515,7 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
       }
     }
     S=cloud&&(!local||(cloud.last||0)>=(local.last||0))?cloud:local;
+    fix(); /* bổ sung các trường game cần, sửa luôn hồ sơ đã bị thiếu */
     S.owner=a.id;S.nm=S.nm||a.name;PID=id;
     const ix=IX();if(!ix.ids.includes(id)){ix.ids.push(id);wIX(ix)}
     PSAVE();home();
@@ -3811,4 +3812,20 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
  }
  `;
  document.head.appendChild(st);
+})();
+
+/* ===== Mục tiêu học mỗi ngày: 20 câu ===== */
+;(function(){
+  const app=document.getElementById('app'),GOAL=20;
+  const total=()=>Object.values((S&&S.tk)||{}).reduce((n,x)=>n+x[1],0);
+  const draw=()=>{
+    const hero=app.querySelector('.game-home-hero');if(!S||!hero||app.querySelector('#goal'))return;
+    const d=new Date().toLocaleDateString('sv');
+    if(!S.goal||S.goal.d!==d){S.goal={d,base:total(),got:false};save()}
+    const n=Math.min(GOAL,Math.max(0,total()-S.goal.base));
+    let msg=n<GOAL?'Còn '+(GOAL-n)+' câu để nhận 30 🪙':'Hoàn thành! Hẹn bạn ngày mai.';
+    if(n>=GOAL&&!S.goal.got){S.goal.got=true;S.gold+=30;save();msg='Hoàn thành! +30 🪙'}
+    hero.insertAdjacentHTML('afterend','<div class="c" id="goal"><b>🎯 Mục tiêu hôm nay: '+n+'/'+GOAL+' câu</b><progress max="'+GOAL+'" value="'+n+'" style="width:100%"></progress><span class="mu">'+msg+'</span></div>');
+  };
+  new MutationObserver(draw).observe(app,{childList:true,subtree:true});draw();
 })();
