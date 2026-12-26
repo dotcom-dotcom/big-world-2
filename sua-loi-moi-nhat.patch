@@ -1,0 +1,134 @@
+diff --git a/multiplayer-upgrade.js b/multiplayer-upgrade.js
+index a1d7f80..8153bfe 100644
+--- a/multiplayer-upgrade.js
++++ b/multiplayer-upgrade.js
+@@ -3515,6 +3515,7 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more)
+       }
+     }
+     S=cloud&&(!local||(cloud.last||0)>=(local.last||0))?cloud:local;
++    fix(); /* bổ sung các trường game cần, sửa luôn hồ sơ đã bị thiếu */
+     S.owner=a.id;S.nm=S.nm||a.name;PID=id;
+     const ix=IX();if(!ix.ids.includes(id)){ix.ids.push(id);wIX(ix)}
+     PSAVE();home();
+@@ -3812,3 +3813,19 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more)
+  `;
+  document.head.appendChild(st);
+ })();
++
++/* ===== Mục tiêu học mỗi ngày: 20 câu ===== */
++;(function(){
++  const app=document.getElementById('app'),GOAL=20;
++  const total=()=>Object.values((S&&S.tk)||{}).reduce((n,x)=>n+x[1],0);
++  const draw=()=>{
++    const hero=app.querySelector('.game-home-hero');if(!S||!hero||app.querySelector('#goal'))return;
++    const d=new Date().toLocaleDateString('sv');
++    if(!S.goal||S.goal.d!==d){S.goal={d,base:total(),got:false};save()}
++    const n=Math.min(GOAL,Math.max(0,total()-S.goal.base));
++    let msg=n<GOAL?'Còn '+(GOAL-n)+' câu để nhận 30 🪙':'Hoàn thành! Hẹn bạn ngày mai.';
++    if(n>=GOAL&&!S.goal.got){S.goal.got=true;S.gold+=30;save();msg='Hoàn thành! +30 🪙'}
++    hero.insertAdjacentHTML('afterend','<div class="c" id="goal"><b>🎯 Mục tiêu hôm nay: '+n+'/'+GOAL+' câu</b><progress max="'+GOAL+'" value="'+n+'" style="width:100%"></progress><span class="mu">'+msg+'</span></div>');
++  };
++  new MutationObserver(draw).observe(app,{childList:true,subtree:true});draw();
++})();
+diff --git a/server.js b/server.js
+index 4805cd6..ed04c2a 100644
+--- a/server.js
++++ b/server.js
+@@ -352,24 +352,24 @@ async function club(b) {
+       if (!c) return [404, { error: 'Không tìm thấy mã.' }];
+       if (Object.keys(c.m).length >= 60) return [409, { error: 'Câu lạc bộ đã đủ người.' }];
+     }
+-    c.m[uid] = { n: a.name, p: 0 }; a.club = code; putAcc(uid); putAcc('c:' + code);
++    c.m[uid] = { n: a.name, p: 0 }; a.club = code; await putAcc(uid); await putAcc('c:' + code);
+   }
+-  if (!c || !c.m[uid]) { if (a.club) { delete a.club; putAcc(uid); } return [200, { club: null }]; }
++  if (!c || !c.m[uid]) { if (a.club) { delete a.club; await putAcc(uid); } return [200, { club: null }]; }
+   const lead = c.owner === uid;
+   if (b.op === 'leave') {
+     delete c.m[uid]; delete a.club;
+     if (lead) c.owner = Object.keys(c.m)[0] || '';
+-    putAcc(uid); putAcc('c:' + code); return [200, { club: null }];
++    await putAcc(uid); await putAcc('c:' + code); return [200, { club: null }];
+   }
+-  if (b.op === 'points') { c.m[uid].p = int(b.points, 0, 1000000); putAcc('c:' + code); }
++  if (b.op === 'points') { c.m[uid].p = int(b.points, 0, 1000000); await putAcc('c:' + code); }
+   if (b.op === 'submit') {
+     if (text.trim().length < 30) return [400, { error: 'Bài quá ngắn.' }];
+-    c.essays = c.essays.concat({ i: crypto.randomBytes(4).toString('hex'), by: uid, topic, text }).slice(-30); putAcc('c:' + code);
++    c.essays = c.essays.concat({ i: crypto.randomBytes(4).toString('hex'), by: uid, topic, text }).slice(-30); await putAcc('c:' + code);
+   }
+   if (b.op === 'grade') {
+     const e = c.essays.find(x => x.i === b.essay);
+     if (!lead || !e) return [403, { error: 'Chỉ trưởng câu lạc bộ được chấm.' }];
+-    e.score = int(b.score, 0, 10); e.note = String(b.note || '').slice(0, 500); putAcc('c:' + code);
++    e.score = int(b.score, 0, 10); e.note = String(b.note || '').slice(0, 500); await putAcc('c:' + code);
+   }
+   return [200, { club: { code, name: c.name, lead,
+     members: Object.values(c.m).map(x => ({ n: x.n, p: x.p })).sort((x, y) => y.p - x.p),
+@@ -556,7 +556,7 @@ const server = http.createServer((req, res) => {
+   }
+ 
+   if (req.method === 'POST' && p === '/api/club') {
+-    return body(req, b => club(b).then(([c, d]) => send(res, c, d)).catch(e => { console.warn(e.message); send(res, 500, { error: 'Máy chủ lỗi, thử lại.' }); }), 30000);
++    return body(req, b => club(b).then(([c, d]) => send(res, c, d)).catch(e => { console.warn(e.message); send(res, 503, { error: e.message || 'Máy chủ lỗi, thử lại.' }); }), 30000);
+   }
+ 
+   // Chỉ trả trạng thái tổng quát; tuyệt đối không gửi URL/khóa bí mật về trình duyệt.
+diff --git a/tests/security.test.js b/tests/security.test.js
+new file mode 100644
+index 0000000..03e26bf
+--- /dev/null
++++ b/tests/security.test.js
+@@ -0,0 +1,52 @@
++const assert = require('node:assert/strict');
++const { spawn } = require('node:child_process');
++const fs = require('node:fs');
++const os = require('node:os');
++const path = require('node:path');
++
++const root = path.resolve(__dirname, '..');
++const port = 31000 + Math.floor(Math.random() * 20000);
++const base = 'http://127.0.0.1:' + port;
++const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dtt-bots-'));
++const server = spawn(process.execPath, [path.join(root, 'server.js')], {
++  cwd: root,
++  env: { ...process.env, PORT: String(port), DATA_FILE: path.join(tmp, 'data.json'), SUPABASE_KEY: '' },
++  stdio: ['ignore', 'pipe', 'pipe']
++});
++let logs = '';
++server.stdout.on('data', d => logs += d);
++server.stderr.on('data', d => logs += d);
++
++const sleep = ms => new Promise(r => setTimeout(r, ms));
++const post = async (r, b) => { const x = await fetch(base + r, { method: 'POST', body: JSON.stringify(b) }); return { s: x.status, d: await x.json() }; };
++const join = async (uid, c) => { const tok = c.repeat(32); const h = await post('/api/hello', { uid, tok }); return { uid, tok, peer: h.d.peer }; };
++const room = (u, r, op, extra) => post('/api/room', { ...u, room: r, op, ...extra });
++const save = (u, data) => post('/api/db', { ...u, path: 'rank/' + u.uid, data });
++const row = async u => (await (await fetch(base + '/api/db?doc=rank/' + u.uid)).json()).data;
++(async () => {
++  try {
++    await sleep(800);
++    const a = await join('playeraaa', 'a'), b = await join('playerbbb', 'b');
++    assert.equal((await post('/api/hello', { uid: a.uid, tok: 'c'.repeat(32) })).s, 403);
++    await save(a, { rp: 1000, w: 50 });
++    assert.equal((await row(a)).w, 0, 'không có trận thì không được cộng thắng');
++    await room(a, 'm-t1', 'join'); await room(b, 'm-t1', 'join');
++    await save(a, { rp: 1030, w: 50 });
++    assert.deepEqual([(await row(a)).w, (await row(a)).rp], [1, 1030]);
++    await save(a, { rp: 1075, w: 51 });
++    assert.equal((await row(a)).rp, 1030, 'một trận chỉ tính một lần');
++    await room(a, 'p-t', 'join'); await room(b, 'p-t', 'join');
++    await room(b, 'p-t', 'presence', { presence: { partyHost: 1 } });
++    assert.equal((await room(b, 'p-t', 'kick', { target: a.peer })).s, 403);
++    assert.equal((await room(b, 'p-t', 'emit', { topic: 'party', data: { type: 'start' } })).s, 403);
++    assert.equal((await room(a, 'p-t', 'kick', { target: b.peer })).s, 200);
++    const c = await join('playerccc', 'd');
++    await room(c, 'p-t', 'join');
++    const hit = u => room(u, 'p-t', 'emit', { topic: 'party', data: { type: 'hit', turn: 0, target: u === a ? c.peer : a.peer, damage: 999 } });
++    await room(a, 'p-t', 'emit', { topic: 'party', data: { type: 'claim', turn: 0 } });
++    assert.equal((await hit(c)).s, 403);
++    assert.equal((await hit(a)).s, 200);
++    assert.equal((await hit(a)).s, 403);
++    console.log('PASS: kiểm tra bảo mật');
++  } catch (e) { console.error(e, logs); process.exitCode = 1; } finally { server.kill(); }
++})();
