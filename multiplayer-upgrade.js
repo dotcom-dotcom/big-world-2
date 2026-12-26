@@ -3793,3 +3793,22 @@ body:not(.show-more) .game-home-section~.game-home-section,body:not(.show-more) 
   `;
   document.head.appendChild(style);
 })();
+
+/* Compact mobile layout: keep desktop unchanged. */
+;(function(){
+ const st=document.createElement('style');
+ st.textContent=`
+ @media(max-width:700px){
+ #app.w{padding-left:10px!important;padding-right:10px!important}
+ .game-home-hero{padding:12px!important;margin-bottom:8px!important}
+ .game-home-actions{gap:6px!important}
+ .game-home-actions button{min-height:48px!important;padding:8px!important;gap:6px!important}
+ .game-home-actions .g-ico{width:28px!important;height:28px!important;font-size:17px!important}
+ .game-home-section{padding:8px!important;margin:8px 0!important}
+ .home-quick-nav{margin:5px 0 8px!important;gap:6px!important}
+ .home-quick-nav>*{min-height:40px!important;padding:6px 9px!important}
+ #app .c{margin-bottom:8px}
+ }
+ `;
+ document.head.appendChild(st);
+})();
